@@ -75,5 +75,7 @@ shell. A never-rule that must hold against the shell gets a test in the git hook
   ships `.so.16`), and GNU gold as the linker — Swift probes `/usr/sbin/ld -version_details`
   for gold's JSON, which binutils 2.47 `ld.bfd` no longer emits, so
   `sudo dnf install -y binutils-gold && sudo alternatives --set ld /usr/bin/ld.gold`.
-  Revert with `sudo alternatives --auto ld`. CI runs on ubuntu-latest where plain
-  `swift build` works; keep the CI command plain.
+  Revert with `sudo alternatives --auto ld`. CI runs on a pinned `ubuntu-24.04` runner where
+  plain `swift build` works (the linker probe passes there); keep the CI command plain, and do
+  **not** switch CI to `ubuntu-latest` — it is now Ubuntu 26.04, which `swift-actions/setup-swift`
+  rejects.

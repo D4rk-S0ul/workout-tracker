@@ -13,13 +13,16 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
-    runs-on: ubuntu-latest
+    # Pinned, not ubuntu-latest: as of Dec 2026 ubuntu-latest moved to Ubuntu 26.04, which
+    # swift-actions/setup-swift rejects ("Version 26.04 of Ubuntu is not supported") — it
+    # supports up to 24.04. Re-check this pin when the action gains newer Ubuntu support.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: swift-actions/setup-swift@v1
+      - uses: swift-actions/setup-swift@v2
         with:
-          swift-version: "5.10"
+          swift-version: "6.1"
       # Stack-specific setup and the full suite: filled in by /not-vibing:new.
       - run: swift build
       - run: node tools/not-vibing/text-check-all.mjs
