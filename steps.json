@@ -1,0 +1,202 @@
+{
+  "about": "Components with their kind of truth, and steps with a pass flag each. A step's criterion stays as first written; a weakened criterion is added under 'weakened' with date and reason. pass is true only on evidence of tier 1 or 2. Tiers: 1 = the truth source itself, 2 = a proxy shown to agree with it, 3 = a proxy never checked against it.",
+  "components": [
+    {
+      "id": "progression-engine",
+      "kind": "computable",
+      "truth": "Loads/reps/rest per week match Krafttraining.xlsx and spec §5.6 block/week rules and overrides.",
+      "reference": "Krafttraining.xlsx (Plan sheet) + spec §5.6.",
+      "cheapestWayToReference": "Pure-Swift unit tests on Linux; hand-compute expected values from the sheet.",
+      "proxyUntilThen": "Hand-computed values from the sheet (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "load-resolution",
+      "kind": "computable",
+      "truth": "% of reference (absoluteKg / percentOfReference / percentOfTotalLoad / bodyweight), Brzycki nRM→1RM, bodyweight+added load, 0.5 kg rounding match spec §5.6.",
+      "reference": "Spec §5.6 formulas (Brzycki 1RM = w / (1.0278 − 0.0278·reps)).",
+      "cheapestWayToReference": "`swift test` against known values on Linux.",
+      "proxyUntilThen": "Formula vs. calculator (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "adjustment-rules",
+      "kind": "computable",
+      "truth": "Non-cumulative −5 percentage points after 2 consecutive missed training days, test-day reset, per lift, per plan/global on, matches spec §5.7 and the sheet.",
+      "reference": "Spec §5.7 + Krafttraining.xlsx.",
+      "cheapestWayToReference": "`swift test` across scheduled training days on Linux.",
+      "proxyUntilThen": "Manual day-by-day trace (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "plan-serialization",
+      "kind": "computable",
+      "truth": "Encode/decode is identity; schema version carried; migrations never lose logs (spec §5.8, §6.2, §7.3).",
+      "reference": "Spec §5.8, §6.2, §7.3.",
+      "cheapestWayToReference": "`swift test` round-trip on Linux.",
+      "proxyUntilThen": "Codable round-trip equality (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "plan-validation",
+      "kind": "computable",
+      "truth": "Missing reference value, negative load, empty day rejected (spec §6.1).",
+      "reference": "Spec §6.1.",
+      "cheapestWayToReference": "`swift test` invalid plans on Linux.",
+      "proxyUntilThen": "Validation returns expected errors (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "persistence-migrations",
+      "kind": "bounded",
+      "truth": "Migrations versioned from day one; no log loss on schema change (spec §7.3).",
+      "reference": "GRDB.swift docs + spec §7.3.",
+      "cheapestWayToReference": "GRDB test on Linux + migration test.",
+      "proxyUntilThen": "In-memory repository stub (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "logging-model",
+      "kind": "computable",
+      "truth": "Resolved target snapshotted into each Session/SetLog; plan edits never rewrite history (spec §5.8).",
+      "reference": "Spec §5.8.",
+      "cheapestWayToReference": "`swift test` snapshot equality on Linux.",
+      "proxyUntilThen": "Snapshot == resolved target (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "timer-timestamps",
+      "kind": "bounded",
+      "truth": "Timer state driven by absolute end timestamps; survives suspension/relaunch (spec §6.4.3).",
+      "reference": "Spec §6.4.3.",
+      "cheapestWayToReference": "Timestamp-math unit test on Linux.",
+      "proxyUntilThen": "Pure-Swift timer logic (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "live-activity-widget",
+      "kind": "specified",
+      "truth": "ActivityKit `Text(timerInterval:)` countdown, local notification end-of-rest, 8-hour limit, staleDate, graceful fallback (spec §6.4.1).",
+      "reference": "ActivityKit docs; xtool `[Guessing]` for extension support.",
+      "cheapestWayToReference": "M0 spike: build an `.ipa` and start a Live Activity on device.",
+      "proxyUntilThen": "Compiles + notification scheduled (tier 3 until device-tested).",
+      "measurements": []
+    },
+    {
+      "id": "in-app-timer",
+      "kind": "observed",
+      "truth": "Pre-start countdown, work/rest phases × N, haptic/audio cues, screen awake, result capture with failed-hang input (spec §6.4.2).",
+      "reference": "Spec §6.4.2 + AVFoundation.",
+      "cheapestWayToReference": "Device test of in-app timer.",
+      "proxyUntilThen": "In-app timer logic (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "sharing-backup",
+      "kind": "specified",
+      "truth": "File export/import with range-picking, schema version, full backup/restore, sender's logs not shared (spec §6.2).",
+      "reference": "Spec §6.2.",
+      "cheapestWayToReference": "Encode plan to file; round-trip decode on Linux.",
+      "proxyUntilThen": "Plan round-trip to data (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "app-shell",
+      "kind": "observed",
+      "truth": "User can build and navigate a plan in the SwiftUI shell (spec §4).",
+      "reference": "Spec §4.",
+      "cheapestWayToReference": "xtool build + M0.",
+      "proxyUntilThen": "Compiles (tier 3).",
+      "measurements": []
+    },
+    {
+      "id": "localization",
+      "kind": "observed",
+      "truth": "Strings externalized, German-ready (spec §2).",
+      "reference": "Spec §2.",
+      "cheapestWayToReference": "Wrap strings; one German string present.",
+      "proxyUntilThen": "Wrapper function (tier 3).",
+      "measurements": []
+    }
+  ],
+  "steps": [
+    {
+      "id": "0.1",
+      "component": "progression-engine",
+      "title": "Stage 0: pure-Swift package skeleton compiles on Linux",
+      "criterion": "`swift build` exits 0 with WorkoutCore/WorkoutStore/WorkoutApp targets and no placeholder sources.",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift build" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "0.2",
+      "component": "load-resolution",
+      "title": "Stage 0: Brzycki and load-resolution unit tests against known values pass",
+      "criterion": "`swift test --filter LoadResolutionTests` passes for percentOfReference/percentOfTotalLoad/bodyweight and Brzycki with 0.5 kg rounding.",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter LoadResolutionTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "0.3",
+      "component": "adjustment-rules",
+      "title": "Stage 0: adjustment-rule unit tests pass (non-cumulative −5 pp, training-day counting, test-day reset)",
+      "criterion": "`swift test --filter AdjustmentRuleTests` passes including the non-cumulative case and training-day (not calendar-day) counting.",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter AdjustmentRuleTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "0.4",
+      "component": "plan-serialization",
+      "title": "Stage 0: plan encode/decode round-trip with schema version passes",
+      "criterion": "`swift test --filter SerializationTests` passes round-trip and schema-version handling.",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter SerializationTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "0.5",
+      "component": "plan-validation",
+      "title": "Stage 0: plan-validation tests pass for missing reference, negative load, empty day",
+      "criterion": "`swift test --filter ValidationTests` passes for the three invalid cases.",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ValidationTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "M0",
+      "component": "live-activity-widget",
+      "title": "M0 toolchain spike: xtool builds an `.ipa`, starts a Live Activity countdown, schedules a local notification, reads/writes one GRDB table, uses one macro feature",
+      "criterion": "`xtool dev build --ipa` exits 0; Live Activity with `Text(timerInterval:)` starts; local `UNTimeIntervalNotificationTrigger` scheduled; one GRDB table read/written; one `@Observable`/macro feature compiles (or `ObservableObject` fallback proven).",
+      "criterionWritten": "2026-12-16",
+      "evidence": { "kind": "computable", "tier": 1, "command": "xtool dev build --ipa" },
+      "spike": true,
+      "killLine": "If xtool cannot build an `.ipa` or start a Live Activity on a free Apple ID within two sessions, the widget/Live Activity requirement is re-scoped (decision recorded in docs/adr/).",
+      "pass": false,
+      "result": null,
+      "weakened": []
+    }
+  ]
+}

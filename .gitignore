@@ -1,0 +1,12 @@
+.build/
+DerivedData/
+*.xcodeproj
+*.xcworkspace
+.xcuserdata/
+.swiftpm/
+Package.resolved
+.DS_Store
+
+# swiftly / toolchain install artifacts (not project files)
+swiftly*
+.swift-version

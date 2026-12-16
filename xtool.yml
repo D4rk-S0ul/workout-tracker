@@ -1,0 +1,14 @@
+app:
+  name: WorkoutTracker
+  # Bundle identifier prefix — configure per account/device; committed value is a placeholder.
+  bundleId: com.<username>.workouttracker
+  version: 1.0.0
+  build: 1
+  ios: 17.0
+targets:
+  - name: WorkoutApp
+    type: app
+  # Widget/Live Activity extension — enabled once xtool app-extension support is confirmed (M0).
+  # - name: WorkoutWidget
+  #   type: app-extension
+  #   bundleId: com.<username>.workouttracker.widget

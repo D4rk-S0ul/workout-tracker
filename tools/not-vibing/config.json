@@ -1,0 +1,39 @@
+{
+  "commands": {
+    "precommit": [
+      "swift build",
+      "swift test --filter LoadResolutionTests"
+    ],
+    "full": [
+      "swift test"
+    ],
+    "typecheck": "swift build",
+    "lintFile": "swift-format lint {file}"
+  },
+  "lintExtensions": [
+    ".swift"
+  ],
+  "docsPaths": [
+    "docs/",
+    ".claude/"
+  ],
+  "boundaries": [
+    {
+      "path": "Sources/WorkoutCore",
+      "forbid": [
+        "import CloudKit",
+        "import Network",
+        "import UIKit",
+        "import SwiftUI"
+      ],
+      "reason": "WorkoutCore is pure Swift that builds and tests on Linux; no platform or cloud imports."
+    }
+  ],
+  "stopTimeoutSeconds": 30,
+  "precommitTimeoutSeconds": 300,
+  "protectedBranches": [
+    "main"
+  ],
+  "fullTimeoutSeconds": 1800,
+  "precommitWarnSeconds": 120
+}

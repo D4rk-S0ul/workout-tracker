@@ -1,0 +1,23 @@
+// swift-tools-version: 5.9
+import PackageDescription
+
+let package = Package(
+    name: "workout-tracker",
+    products: [
+        .library(name: "WorkoutCore", targets: ["WorkoutCore"]),
+        .library(name: "WorkoutStore", targets: ["WorkoutStore"]),
+        .library(name: "WorkoutApp", targets: ["WorkoutApp"]),
+    ],
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift.git", from: "6.0.0"),
+    ],
+    targets: [
+        .target(name: "WorkoutCore", dependencies: []),
+        .target(
+            name: "WorkoutStore",
+            dependencies: ["WorkoutCore", .product(name: "GRDB", package: "GRDB.swift")]
+        ),
+        .target(name: "WorkoutApp", dependencies: ["WorkoutCore", "WorkoutStore"]),
+        .testTarget(name: "WorkoutCoreTests", dependencies: ["WorkoutCore"]),
+    ]
+)
