@@ -24,6 +24,8 @@ Last session: 2026-12-16.
   merging a green PR** — the pre-commit hook and CI are the layer beneath that.
 - steps.json: step **0.1 pass** (skeleton compiles, tier 1). All other stage-0 steps still
   `pass: false`.
+- License: **PolyForm Noncommercial License 1.0.0** (root `LICENSE`, verbatim from SPDX,
+  non-commercial use only). Replaced the stray Apache text swiftly's installer had dropped.
 
 ## Next step
 
@@ -34,8 +36,5 @@ Last session: 2026-12-16.
 
 ## Waiting for the user
 
-- Choose the license: a stray Apache `LICENSE.txt` sits untracked, but spec §9 wants a
-  non-commercial license — it is not correct yet. Add the real LICENSE, then commit it via a
-  PR (direct pushes to `main` are now blocked).
 - M0 (`.ipa` / sideload) still needs `xtool` + Apple ID auth; it was blocked by an Apple 503
   at `gsa.apple.com`. Revisit on the device host. Not needed for stage-0 pure-Swift work.
