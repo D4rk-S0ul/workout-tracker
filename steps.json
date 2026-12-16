@@ -129,8 +129,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift build" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift build` exits 0 with real WorkoutCore/WorkoutStore/WorkoutApp sources (no placeholders). Verified locally (Swift 6.4.4, Fedora 45 w/ gold linker) and on CI (ubuntu-24.04, run 49892172681 job 'check' green, 2026-12-16).",
       "weakened": []
     },
     {
