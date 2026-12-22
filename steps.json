@@ -273,8 +273,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionPhasesTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionPhasesTests` -> Executed 7 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Standard engine now generates all 14 weeks: Taper weeks 5/10/14 match all 9 oracle rows with 3 min working rest (week 5 Di 76% 2×5, Do/Fr 80% 2×3; week 10 Di 87.5% 2×2, Do/Fr 92.5% 2×1; week 14 Di 85% 2×2, Do/Fr 80% 2×1), test days tags 15/30/42 are flagged isTestDay with unanswered percent/sets/reps left nil and a 3–5 min rest range, and Kontrast weeks 11–13 match all 9 oracle rows (Klimmzug 87.5% 3×3, Bankdrücken 80% 3×4; rest encoded as 240 s to explosive / 180 s to next complex / 3 complexes; Power Slaps ×4 (2 je Hand) Tue/Thu/Fri, Expl. Klimmzug ×4 Sun, Plyo-Liegestütz ×4 every day). Unknown phase/block, week and day throw typed ProgressionError cases.",
       "weakened": []
     },
     {

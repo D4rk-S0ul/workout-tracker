@@ -19,6 +19,27 @@ public enum ProgressionRest: Equatable, Sendable {
   case none
 }
 
+/// The explosive half of a contrast pair (heavy set → pause → explosive set).
+public struct ContrastExplosive: Equatable, Sendable {
+  public var name: String
+  public var reps: Int
+  /// For Power Slaps: reps per hand (2 je Hand); nil for bodyweight plyos.
+  public var repsPerHand: Int?
+
+  public init(name: String, reps: Int, repsPerHand: Int? = nil) {
+    self.name = name
+    self.reps = reps
+    self.repsPerHand = repsPerHand
+  }
+
+  /// The sheet's notation, e.g. `Power Slaps × 4 (2 je Hand)`.
+  public var label: String {
+    let base = "\(name) × \(reps)"
+    if let repsPerHand { return "\(base) (\(repsPerHand) je Hand)" }
+    return base
+  }
+}
+
 /// One prescribed working lift for a generated day. Percentages are stored as
 /// percentage points of the reference (65 means 65% 1RM), matching LoadBasis.
 public struct PrescribedLift: Equatable, Sendable {
@@ -28,6 +49,7 @@ public struct PrescribedLift: Equatable, Sendable {
   public var reps: Int?
   public var rest: ProgressionRest
   public var testLabel: String?
+  public var contrast: ContrastExplosive?
 
   public init(
     name: String,
@@ -35,7 +57,8 @@ public struct PrescribedLift: Equatable, Sendable {
     sets: Int? = nil,
     reps: Int? = nil,
     rest: ProgressionRest,
-    testLabel: String? = nil
+    testLabel: String? = nil,
+    contrast: ContrastExplosive? = nil
   ) {
     self.name = name
     self.percentOfReference = percentOfReference
@@ -43,6 +66,7 @@ public struct PrescribedLift: Equatable, Sendable {
     self.reps = reps
     self.rest = rest
     self.testLabel = testLabel
+    self.contrast = contrast
   }
 }
 
@@ -145,14 +169,170 @@ public struct LinearBlockSpec: Equatable, Sendable {
   )
 }
 
-/// The rule behind one scheduled block. New block shapes (Taper, Kontrast) add
-/// cases here rather than tables of precomputed days.
+/// One day of a Taper week: either a low-volume working day or the end-of-week
+/// test day (whose working loads stay unresolved).
+public enum TaperDayPrescription: Equatable, Sendable {
+  case working(percent: Double, sets: Int, reps: Int, restSeconds: Int)
+  case test(label: String, restSecondsRange: ClosedRange<Int>)
+}
+
+public struct TaperLane: Equatable, Sendable {
+  public var weekday: String
+  public var prescription: TaperDayPrescription
+
+  public init(weekday: String, prescription: TaperDayPrescription) {
+    self.weekday = weekday
+    self.prescription = prescription
+  }
+}
+
+/// One-week taper block: low volume at high intensity, ending in a test day
+/// (spec §5.6 / sheet Taper weeks 5, 10, 14).
+public struct TaperBlockSpec: Equatable, Sendable {
+  public var lanes: [TaperLane]
+
+  public init(lanes: [TaperLane]) {
+    self.lanes = lanes
+  }
+
+  public static let week5 = TaperBlockSpec(lanes: [
+    TaperLane(
+      weekday: "Di",
+      prescription: .working(percent: 76, sets: 2, reps: 5, restSeconds: 180)),
+    TaperLane(
+      weekday: "Do/Fr",
+      prescription: .working(percent: 80, sets: 2, reps: 3, restSeconds: 180)),
+    TaperLane(
+      weekday: "So",
+      prescription: .test(label: "3RM-Test → 1RM", restSecondsRange: 180...300)),
+  ])
+
+  public static let week10 = TaperBlockSpec(lanes: [
+    TaperLane(
+      weekday: "Di",
+      prescription: .working(percent: 87.5, sets: 2, reps: 2, restSeconds: 180)),
+    TaperLane(
+      weekday: "Do/Fr",
+      prescription: .working(percent: 92.5, sets: 2, reps: 1, restSeconds: 180)),
+    TaperLane(
+      weekday: "So",
+      prescription: .test(label: "3RM-Test → 1RM", restSecondsRange: 180...300)),
+  ])
+
+  public static let week14 = TaperBlockSpec(lanes: [
+    TaperLane(
+      weekday: "Di",
+      prescription: .working(percent: 85, sets: 2, reps: 2, restSeconds: 180)),
+    TaperLane(
+      weekday: "Do/Fr",
+      prescription: .working(percent: 80, sets: 2, reps: 1, restSeconds: 180)),
+    TaperLane(
+      weekday: "So",
+      prescription: .test(label: "1RM-Test → 1RM", restSecondsRange: 180...300)),
+  ])
+}
+
+/// One lift lane of a Kontrast training day: heavy working set followed by an
+/// explosive set.
+public struct ContrastLiftRule: Equatable, Sendable {
+  public var lift: String
+  public var percent: Double
+  public var sets: Int
+  public var reps: Int
+  public var explosive: ContrastExplosive
+
+  public init(
+    lift: String, percent: Double, sets: Int, reps: Int, explosive: ContrastExplosive
+  ) {
+    self.lift = lift
+    self.percent = percent
+    self.sets = sets
+    self.reps = reps
+    self.explosive = explosive
+  }
+}
+
+public struct ContrastLane: Equatable, Sendable {
+  public var weekday: String
+  public var lifts: [ContrastLiftRule]
+
+  public init(weekday: String, lifts: [ContrastLiftRule]) {
+    self.weekday = weekday
+    self.lifts = lifts
+  }
+}
+
+/// Kontrast block rule: same weekly contrast pairs for each week of the block
+/// (weeks 11–13 on the sheet).
+public struct ContrastBlockSpec: Equatable, Sendable {
+  public var weekCount: Int
+  public var heavyToExplosiveSeconds: Int
+  public var nextComplexSeconds: Int
+  public var complexes: Int
+  public var lanes: [ContrastLane]
+
+  public init(
+    weekCount: Int, heavyToExplosiveSeconds: Int, nextComplexSeconds: Int,
+    complexes: Int, lanes: [ContrastLane]
+  ) {
+    self.weekCount = weekCount
+    self.heavyToExplosiveSeconds = heavyToExplosiveSeconds
+    self.nextComplexSeconds = nextComplexSeconds
+    self.complexes = complexes
+    self.lanes = lanes
+  }
+
+  public static let standard = ContrastBlockSpec(
+    weekCount: 3,
+    heavyToExplosiveSeconds: 240,
+    nextComplexSeconds: 180,
+    complexes: 3,
+    lanes: [
+      ContrastLane(
+        weekday: "Di",
+        lifts: [
+          ContrastLiftRule(
+            lift: "Klimmzug", percent: 87.5, sets: 3, reps: 3,
+            explosive: ContrastExplosive(name: "Power Slaps", reps: 4, repsPerHand: 2)),
+          ContrastLiftRule(
+            lift: "Bankdrücken", percent: 80, sets: 3, reps: 4,
+            explosive: ContrastExplosive(name: "Plyo-Liegestütz", reps: 4)),
+        ]),
+      ContrastLane(
+        weekday: "Do/Fr",
+        lifts: [
+          ContrastLiftRule(
+            lift: "Klimmzug", percent: 87.5, sets: 3, reps: 3,
+            explosive: ContrastExplosive(name: "Power Slaps", reps: 4, repsPerHand: 2)),
+          ContrastLiftRule(
+            lift: "Bankdrücken", percent: 80, sets: 3, reps: 4,
+            explosive: ContrastExplosive(name: "Plyo-Liegestütz", reps: 4)),
+        ]),
+      ContrastLane(
+        weekday: "So",
+        lifts: [
+          ContrastLiftRule(
+            lift: "Klimmzug", percent: 87.5, sets: 3, reps: 3,
+            explosive: ContrastExplosive(name: "Expl. Klimmzug", reps: 4)),
+          ContrastLiftRule(
+            lift: "Bankdrücken", percent: 80, sets: 3, reps: 4,
+            explosive: ContrastExplosive(name: "Plyo-Liegestütz", reps: 4)),
+        ]),
+    ])
+}
+
+/// The rule behind one scheduled block. New block shapes add cases here rather
+/// than tables of precomputed days.
 public enum ProgressionBlockRule: Equatable, Sendable {
   case linear(LinearBlockSpec)
+  case taper(TaperBlockSpec)
+  case contrast(ContrastBlockSpec)
 
   public var weekCount: Int {
     switch self {
     case .linear(let spec): return spec.weekCount
+    case .taper: return 1
+    case .contrast(let spec): return spec.weekCount
     }
   }
 }
@@ -184,13 +364,17 @@ public struct ProgressionEngine: Equatable, Sendable {
     self.blocks = blocks
   }
 
-  /// The reference sheet's weekly schedule (all 14 weeks are filled in as the
-  /// Taper/Kontrast phase rules land).
+  /// The reference sheet's 14-week schedule: Hypertrophie 1–4, Taper 5,
+  /// Maximalkraft 6–9, Taper 10, Kontrast 11–13, Taper 14.
   public static let standard = ProgressionEngine(blocks: [
     ScheduledBlock(
       name: "Hypertrophie", startWeek: 1, rule: .linear(.hypertrophie)),
+    ScheduledBlock(name: "Taper", startWeek: 5, rule: .taper(.week5)),
     ScheduledBlock(
       name: "Maximalkraft", startWeek: 6, rule: .linear(.maximalkraft)),
+    ScheduledBlock(name: "Taper", startWeek: 10, rule: .taper(.week10)),
+    ScheduledBlock(name: "Kontrast", startWeek: 11, rule: .contrast(.standard)),
+    ScheduledBlock(name: "Taper", startWeek: 14, rule: .taper(.week14)),
   ])
 
   public func week(_ number: Int) throws -> PrescribedWeek {
@@ -247,6 +431,57 @@ public struct ProgressionEngine: Equatable, Sendable {
       }
       return PrescribedDay(
         week: week, block: block.name, weekday: weekday, isTestDay: false, lifts: lifts)
+
+    case .taper(let spec):
+      guard let lane = spec.lanes.first(where: { $0.weekday == weekday }) else {
+        throw ProgressionError.unknownDay(block: block.name, week: week, day: weekday)
+      }
+      switch lane.prescription {
+      case .working(let percent, let sets, let reps, let restSeconds):
+        let lifts = ["Klimmzug", "Bankdrücken"].map { lift in
+          PrescribedLift(
+            name: lift,
+            percentOfReference: percent,
+            sets: sets,
+            reps: reps,
+            rest: .seconds(restSeconds)
+          )
+        }
+        return PrescribedDay(
+          week: week, block: block.name, weekday: weekday, isTestDay: false, lifts: lifts)
+      case .test(let label, let restSecondsRange):
+        let lifts = ["Klimmzug", "Bankdrücken"].map { lift in
+          PrescribedLift(
+            name: lift,
+            rest: .rangeSeconds(restSecondsRange),
+            testLabel: label
+          )
+        }
+        return PrescribedDay(
+          week: week, block: block.name, weekday: weekday, isTestDay: true, lifts: lifts)
+      }
+
+    case .contrast(let spec):
+      guard let lane = spec.lanes.first(where: { $0.weekday == weekday }) else {
+        throw ProgressionError.unknownDay(block: block.name, week: week, day: weekday)
+      }
+      let rest = ProgressionRest.contrast(
+        heavyToExplosiveSeconds: spec.heavyToExplosiveSeconds,
+        nextComplexSeconds: spec.nextComplexSeconds,
+        complexes: spec.complexes
+      )
+      let lifts = lane.lifts.map { rule in
+        PrescribedLift(
+          name: rule.lift,
+          percentOfReference: rule.percent,
+          sets: rule.sets,
+          reps: rule.reps,
+          rest: rest,
+          contrast: rule.explosive
+        )
+      }
+      return PrescribedDay(
+        week: week, block: block.name, weekday: weekday, isTestDay: false, lifts: lifts)
     }
   }
 }
@@ -255,6 +490,8 @@ extension ProgressionBlockRule {
   fileprivate var weekdayOrder: [String] {
     switch self {
     case .linear(let spec): return spec.lanes.map(\.weekday)
+    case .taper(let spec): return spec.lanes.map(\.weekday)
+    case .contrast(let spec): return spec.lanes.map(\.weekday)
     }
   }
 }
