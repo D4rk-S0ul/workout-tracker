@@ -1,6 +1,6 @@
 ---
 name: session-end
-description: End a work session - rewrite STATUS.md, update steps.json, commit after the user's okay. Use when the session's step is done or the session stops.
+description: End a work session - rewrite STATUS.md, update steps.json, commit after the user's okay, merge on the user's okay once CI is green. Use when the session's step is done or the session stops.
 disable-model-invocation: true
 ---
 
@@ -27,7 +27,8 @@ Before we stop. One session is one step; keep this short, the next session start
    wait for CI; give the run id. If CI is rationed, slow or down, run
    `node tools/not-vibing/full-check.mjs` before the push and report its output: it records
    the commit the full suite passed on. The next session start reports its result.
-9. Merging into `main`: by default this is the user's decision. Say whether the step is ready
-   for it, with the evidence. Exception: if the user has explicitly said in this conversation
-   that you may merge without asking (session-scoped only), then merge and push `main` without
-   further confirmation. Do not persist this permission to any file or config.
+9. Merging into `main`: once CI on the pull request is green, ask the user once, with the CI
+   run id and the step's evidence in the question: "okay to merge?" On the yes: mark the
+   draft ready (`gh pr ready <n>`) and merge (`gh pr merge <n> --squash --delete-branch`).
+   Without an answer, or on a no: the pull request stays open for the next session. `main`
+   changes only through that merge — never merge with CI red, never merge unasked.
