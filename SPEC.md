@@ -32,7 +32,7 @@ Hard constraints:
 
 | Component | Kind | Truth | Reference | Cheapest way | Proxy (tier) |
 |---|---|---|---|---|---|
-| Progression engine (block/week rules, overrides) | computable | Loads/reps/rest match Krafttraining.xlsx per week | Sheet + spec §5.6 | `swift test` on Linux | Hand-computed from sheet (3) |
+| Progression engine (block/week rules) | computable | Loads/reps/rest match Krafttraining.xlsx per week | Sheet + spec §5.6 | `swift test` on Linux | Hand-computed from sheet (3) |
 | Load resolution / Brzycki | computable | % of reference, bodyweight+added, nRM→1RM, 0.5 kg rounding | Spec §5.6 | `swift test` known values | Formula vs. calculator (3) |
 | Adjustment rules (−5 pp, training-day counting, test reset, non-cumulative) | computable | Matches spec §5.7 + sheet | Spec §5.7 + sheet | `swift test` across days | Manual day trace (3) |
 | Plan serialization + schema versioning | computable | Encode/decode identity; version carried | Spec §5.6, §6.2, §7.3 | `swift test` round-trip | Codable equality (3) |

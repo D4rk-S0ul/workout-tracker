@@ -4,7 +4,7 @@
     {
       "id": "progression-engine",
       "kind": "computable",
-      "truth": "Loads/reps/rest per week match Krafttraining.xlsx and spec §5.6 block/week rules and overrides.",
+      "truth": "Loads/reps/rest per week match Krafttraining.xlsx and spec §5.6 block/week rules.",
       "reference": "Krafttraining.xlsx (Plan sheet) + spec §5.6.",
       "cheapestWayToReference": "Pure-Swift unit tests on Linux; hand-compute expected values from the sheet.",
       "proxyUntilThen": "Hand-computed values from the sheet (tier 3).",
@@ -237,6 +237,84 @@
         "Spike-code fix 2026-12-22: notification requests must be added only after requestAuthorization resolves; the first attempt added before the prompt resolved and the trigger never fired. Spike ContentView now authorizes -> adds -> logs the add result.",
         "Notification sound: the spike never sets content.sound, so delivered banners are silent by design; clause 3 (fired+delivered) is unaffected. If a later step needs sound, set content.sound = .default and re-probe on device."
       ]
+    },
+    {
+      "id": "1.1",
+      "component": "progression-engine",
+      "title": "Stage 0: Plan-sheet oracle extracted independently and checked against Krafttraining.xlsx",
+      "criterion": "`swift test --filter ProgressionOracleTests` passes: a test-only oracle covers every literal Plan-sheet prescription of rows 4–45 (tag, week, block, weekday; Klimmzug and Bankdrücken %1RM/sets/reps/rest; finger grip/protocol/sets/reps/duration/%7s-Max/rest) and matches the cells read independently from `reference/Krafttraining.xlsx` (extractor has no progression-engine code and fails on a missing or changed cell; merged rest cells are expanded); formula-derived cells (weights H/O/AA/AB, rule columns AD/AE), `?` cells and test-day rows 18/33/45 are recorded as unresolved rather than treated as literal prescriptions.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionOracleTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "1.2",
+      "component": "progression-engine",
+      "title": "Stage 1: Hypertrophie and Maximalkraft block/week rules match the Plan sheet",
+      "criterion": "`swift test --filter ProgressionRulesTests` passes: block/week rules generate every Hypertrophie (weeks 1–4: 4 sets of 12/10/8/6 reps, 65/70/75/80%1RM, 3 min rest) and Maximalkraft (weeks 6–9: Tue 4×6, Thu/Fri 4×4, Sun 3×2 at 80/85/91.25% in week 6 with +1.5 percentage points per week per lane, 3 min rest) prescription for Klimmzug and Bankdrücken matching the oracle; an unknown block/week/day throws a typed error, and a test-only block with a different week count and percent step produces its own inputs rather than a copied 42-row table.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionRulesTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "1.3",
+      "component": "progression-engine",
+      "title": "Stage 2: Taper, test days and Kontrast prescriptions match the Plan sheet",
+      "criterion": "`swift test --filter ProgressionPhasesTests` passes: Taper weeks 5/10/14 (week 5: Tue 76% 2×5, Thu/Fri 80% 2×3; week 10: Tue 87.5% 2×2, Thu/Fri 92.5% 2×1; week 14: Tue 85% 2×2, Thu/Fri 80% 2×1; 3 min rest) and Kontrast weeks 11–13 (Klimmzug 87.5% 3×3, Bankdrücken 80% 3×4; 4 min to the explosive set, 3 min to the next complex, 3 complexes; Klimmzug explosive Power Slaps ×4 [2 per hand] Tue/Thu/Fri and Expl. Klimmzug ×4 Sun, Bankdrücken Plyo-Liegestütz ×4 every day) match the oracle; test days (tags 15/30/42) are flagged test days with working loads left unresolved rather than invented, and an unknown phase/week/day throws a typed error.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionPhasesTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "1.4",
+      "component": "progression-engine",
+      "title": "Stage 3: finger-training protocols match the Plan sheet",
+      "criterion": "`swift test --filter FingerProtocolTests` passes: finger prescriptions match the oracle for all 42 rows — Max Hang 6×1×7 s with 2 min rest on Tue/Sun in weeks 1–4 and 6–9 at 85/87.5/90/92.5% of 7s-Max by week; intermittent 2 sets to 12 hangs × 10 s on/6 s off with 4 min rest on Thu/Fri at 80% with the sheet's weekly H→O/O→H grip alternation; Taper week 5 intermittent 1×6×10 s at 80% (Half Tue, Open Thu/Fri), week 10 Max Hang 3×1×5 s at 80% (Half Tue, Open Thu/Fri), week 14 Max Hang 3×1×5 s at 80% Open Tue only; Kontrast Sundays Max Hang 3×1×5 s at 90% with 2 min rest (Half/Open/Half in weeks 11–13) and Campus Power Slaps-only Tue/Thu/Fri; test days use H+O 7 s 7s-Max test with unresolved weights; a missing or invalid protocol throws instead of emitting.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter FingerProtocolTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "1.5",
+      "component": "progression-engine",
+      "title": "Stage 4: weekly loads match the Plan sheet formulas and the generated plan validates/round-trips",
+      "criterion": "`swift test --filter ProgressionIntegrationTests` passes: with a supplied confirmed reference set and bodyweight/added values, the generated weeks resolve kg per the sheet's rules — Klimmzug added load from percent of total-load 1RM minus bodyweight, Bankdrücken percent of 1RM, finger added load = percent × (bodyweight + 7s-Max added) − bodyweight, all rounded to 0.5 kg — using the Notes reference mapping (Start → weeks 1–5, Tag 15 → weeks 6–10, Tag 30 → weeks 11–14) against hand-computed values in the test; a missing reference or unresolved `?`/test-day load throws instead of guessing; the generated 14-week Plan passes PlanValidator with no issues and round-trips through PlanCodec with its schema version intact.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionIntegrationTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "1.6",
+      "component": "progression-engine",
+      "title": "Stage 5: adjustment rule composes with generated loads per the sheet",
+      "criterion": "`swift test --filter ProgressionAdjustmentTests` passes: a history with two consecutive missed training days lowers the generated target by 5 percentage points before kg resolution (non-cumulative, test-day reset, inactive unless enabled globally AND per plan) and the resolved kg matches hand-computed values from the sheet's formula (−5 pp before percent × reference); with the rule off the base kg is unchanged, and a test day resets to base.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionAdjustmentTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
     }
   ]
 }
