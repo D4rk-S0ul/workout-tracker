@@ -28,7 +28,9 @@
       "reference": "Spec §5.7 + Krafttraining.xlsx.",
       "cheapestWayToReference": "`swift test` across scheduled training days on Linux.",
       "proxyUntilThen": "Manual day-by-day trace (tier 3).",
-      "measurements": []
+      "measurements": [
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter AdjustmentRuleTests (11 tests, 0 failures)", "outcome": "non-cumulative -5pp after 2 consecutive missed training days, test-day reset, per-lift independence and global+per-plan gating match the hand-traced spec §5.7 semantics" }
+      ]
     },
     {
       "id": "plan-serialization",
@@ -160,8 +162,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter AdjustmentRuleTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter AdjustmentRuleTests` -> Executed 11 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). AdjustmentRules.adjustedPercent: non-cumulative -5 pp (user-configurable reduction) after 2 consecutive missed training days (configurable trigger), test-day reset, per-lift state, active only when globally AND per plan on (never-rule 6); expected percents hand-traced day by day.",
       "weakened": []
     },
     {
