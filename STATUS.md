@@ -7,37 +7,41 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- M0 spike PASSES: all five clauses tier 1 (device session 2026-12-22, iPhone17,1 /
-  iOS 27.3, free team XTL-36B8YGZDSS). Artifacts in ~/Documents/Programming/m0spike/
-  evidence/: session2b syslog + digest, two lock-screen screenshots (Live Activity
-  4:33/3:21 + delivered banner), 3-row GRDB sqlite pulled from device, v2 ipa + logs.
-  steps.json M0: pass true, per-clause artifact paths, 6 findings.
-- Toolchain: xtool 2.0.0-beta.5 (AppImage extracted at ~/xtool-work/squashfs-root/
-  usr/bin/xtool). 1.26.0 stable dead-strips widget appexes (upstream #313, fix PR #393
-  unmerged) — never use 1.26 for widget work. v2 needs the swiftly workarounds recorded
-  in steps.json M0 findings (symlinked PackageDescription module, LD_LIBRARY_PATH).
-- Kill-line rules (a)–(d): none triggered. Device session budget 2/2 consumed; none
-  needed for M0 — any later step needing a device session requires asking the user.
-- Host: 7.7 GiB RAM box — cap builds (`taskset -c 0,1`), scratch on /home, never /tmp
-  (tmpfs is RAM and died with the reboot mid-session).
+- Stage 0 complete: 0.1-0.5 all pass. 0.2-0.5 closed 2026-12-22 as one Linux-computable
+  batch (tier 1: `swift test` 34/34, full-check recorded on c53acf0, PR #16 draft).
+  M0 passed earlier the same day (device session 2, all five clauses tier 1).
+- WorkoutCore now carries: load resolution (four LoadBasis cases -> kg, 0.5 kg rounding,
+  Brzycki, missing-reference throw); adjustment rules (non-cumulative -5 pp after 2
+  consecutive missed training days, test-day reset, per lift, global+per-plan gating);
+  plan model + schema-versioned JSON codec (unknown versions/malformed payloads refused);
+  plan validation (missing ref / negative load / empty day, all issues with locations).
+- Toolchain: xtool 2.0.0-beta.5 (1.26 stable dead-strips widget appexes, upstream #313);
+  v2 workarounds in steps.json M0 findings. Device-session budget 2/2 consumed; any later
+  device step requires asking the user.
+- Host: 7.7 GiB RAM box - cap builds (`taskset -c 0,1`), scratch on /home, never /tmp
+  (tmpfs is RAM and died with the reboot).
 
 ## What changed
 
-- steps.json: M0 pass true; perClause 1–4 tier 1 with artifact paths; findings added
-  (toolchain dead-strip, v2 workarounds, --sign 409/USB registration, host memory,
-  notification-race fix, silent-by-design sound). STATUS rewritten.
-- m0spike spike code (separate dir, not this repo): notification authorize→add race fix.
-- Evidence added to m0spike/evidence/: screenshots, 3-row sqlite, v2 ipa + build/run
-  logs, session2b syslog + digest.
+- 0.2: `LoadResolution.resolve` + `LoadContext` + `LoadResolutionError`; LoadResolutionTests 11.
+- 0.3: `AdjustmentSettings` / `TrainingDayRecord` / `AdjustmentRules`; AdjustmentRuleTests 11.
+- 0.4: Plan model, LoadBasis Codable, `PlanCodec` + `PlanSerializationError`;
+  SerializationTests 6; shared `TestPlans` fixture.
+- 0.5: `PlanValidator` + `PlanValidationIssue` (`SetLocation` / `DayLocation`);
+  ValidationTests 6.
+- steps.json: 0.2-0.5 pass true with command+output results; tier-1 measurements on the
+  four components. Nothing weakened.
 
 ## Next step
 
-- Batch candidate (new session rule): 0.2–0.5 are all Linux-computable, so one session
-  may close all four. Start with 0.2: load resolver (percentOfReference /
-  percentOfTotalLoad / bodyweight → kg, Brzycki + 0.5 kg rounding); extend
-  `LoadResolutionTests`, then `swift test --filter LoadResolutionTests`.
-- When xtool 2.0.0 stable ships, re-verify the spike against it (beta pin is temporary).
+- Every step in steps.json passes. Next: stage-plan the next component - candidates are
+  persistence-migrations (GRDB, bounded) or logging-model (computable; the never-rule 3
+  snapshot-immutability test). The M1 progression-engine needs Krafttraining.xlsx first.
+- Re-verify the M0 spike when xtool 2.0.0 stable ships (beta pin is temporary).
 
 ## Waiting for the user
 
-- Nothing blocking 0.2.
+- Krafttraining.xlsx (or its Plan-sheet values): the progression-engine oracle is not on
+  disk; needed before M1 progression work. The full spec document (§5.x) also lives
+  outside the repo; steps.json components carry the extracted facts.
+- PR #16: merge decision once CI is green (run 51150696016).
