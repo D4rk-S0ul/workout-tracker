@@ -81,7 +81,7 @@
       "cheapestWayToReference": "M0 spike: build an `.ipa` and start a Live Activity on device.",
       "proxyUntilThen": "Compiles + notification scheduled (tier 3 until device-tested).",
       "measurements": [
-        "2026-12-22, tier 1, source: `xtool dev build --ipa` (M0 spike, ~/Documents/Programming/m0spike): xtool 1.26.0 + iOS 27.3 SDK embeds a WidgetKit extension via xtool.yml `extensions:` (appex + widgetkit-extension plist); app `infoPath` injects NSSupportsLiveActivities; @Observable compiles. API findings: Text(timerInterval:countsDown:) takes ClosedRange<Date>; Activity.request(attributes:content:) is sync throws (contentState: deprecated); UNUserNotificationCenter.requestAuthorization is async-throws-only. Unsigned .ipa builds without a device; --sign 409s until a device is registered with the team. Live Activity start on device: still tier 3."
+        "2026-12-22, tier 1, source: `xtool dev build --ipa` (M0 spike, ~/Documents/Programming/m0spike): xtool 1.26.0 + iOS 27.3 SDK embeds a WidgetKit extension via xtool.yml `extensions:` (appex + widgetkit-extension plist); app `infoPath` injects NSSupportsLiveActivities; @Observable compiles. API findings: Text(timerInterval:countsDown:) takes ClosedRange<Date>; Activity.request(attributes:content:) is sync throws (contentState: deprecated); UNUserNotificationCenter.requestAuthorization is async-throws-only. Unsigned .ipa builds without a device; --sign 409s until a device is registered with the team. Live Activity start on device: still tier 3. Device registration is USB-only: `xtool ds devices` offers just `list` (no add-by-UDID), so `xtool dev run` with a connected device is the only registration route (`xtool ds devices --help`, 2026-12-22)."
       ]
     },
     {
