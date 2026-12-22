@@ -17,7 +17,9 @@
       "reference": "Spec §5.6 formulas (Brzycki 1RM = w / (1.0278 − 0.0278·reps)).",
       "cheapestWayToReference": "`swift test` against known values on Linux.",
       "proxyUntilThen": "Formula vs. calculator (tier 3).",
-      "measurements": []
+      "measurements": [
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter LoadResolutionTests (11 tests, 0 failures)", "outcome": "resolver and Brzycki match hand-computed spec §5.6 known values, incl. 0.5 kg rounding and missing-reference throw" }
+      ]
     },
     {
       "id": "adjustment-rules",
@@ -145,8 +147,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter LoadResolutionTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter LoadResolutionTests` -> Executed 11 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). LoadResolution.resolve covers absoluteKg / percentOfReference / percentOfTotalLoad / bodyweight via LoadContext (references per lift, bodyweight, added load), rounded to the configurable plate step (default 0.5 kg); percentOfReference throws LoadResolutionError.missingReference. Known values hand-computed from the spec §5.6 formulas (oracle), incl. Brzycki 133.3689/84.7099 and an estimated-reference integration case.",
       "weakened": []
     },
     {
