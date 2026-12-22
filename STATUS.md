@@ -7,34 +7,34 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- Step 0.6 landed (PR #18, draft): logging-model stage 0 — `SessionLog`/`ExerciseLog`/`SetLog`
-  value types + `SessionLog.start` snapshot factory; `LoggingModelTests` 7/7 (hand-computed kg
-  oracle, byte-identity probe, adversarial refusals, Codable round-trip); full suite 41/41.
-- Never-rule 3 (logs never rewritten by plan edits) now has its enforcement: `SessionLog` +
-  `LoggingModelTests`; AGENTS.md/SPEC.md rule 3 names it (rule-6 pattern). Rule 1 (no-importer
-  test) still says future — correctly.
-- Progression oracle stays landed: `reference/Krafttraining.xlsx` (sanitized); its Log sheet's
-  Soll/Ist structure grounded the snapshot model (log targets independent of the Plan sheet).
-- Toolchain: xtool 2.0.0-beta.5 pinned (1.26 dead-strips widgets, upstream #313); device budget
-  2/2 consumed; host 7.7 GiB RAM — `taskset -c 0,1`, scratch on /home.
+- Steps 0.1–0.6 + M0 pass (tier 1). Progression-engine is now stage-planned: steps 1.1–1.6
+  are open in `steps.json` (criteria written before any result, all `pass: false`).
+- Stage plan follows the component's truth: `Krafttraining.xlsx` Plan sheet (42 day rows,
+  14 weeks, 6 blocks) + Notes rules. Oracle first (1.1), then Hypertrophie/Maximalkraft
+  rules (1.2), Taper/test/Kontrast (1.3), finger protocols (1.4), loads + Plan
+  validation/codec (1.5), adjustment-rule composition (1.6). "Overrides" was dropped from the
+  component truth: plan edits are ordinary Plan values, no separate override layer.
+- Sheet facts now homed in the 1.x criteria: literal prescription cells (percent/sets/
+  reps/rest/finger protocol); weight cells H/O/AA/AB are formulas whose Log inputs were
+  cleared in the sanitized workbook, so they are unresolved oracle cells, not literals.
+- Toolchain unchanged: xtool 2.0.0-beta.5 pin, device budget 2/2 consumed, host 7.7 GiB
+  (`taskset -c 0,1`, scratch on /home).
 
 ## What changed
 
-- 0.6 (PR #18, this session): SessionLog/ExerciseLog/SetLog + `SessionLog.start` (resolves via
-  LoadResolution §5.6, snapshots targetKg/targetReps/targetRestSeconds, throws on unknown
-  week/day and missing reference); 7 LoggingModelTests; steps.json criterion written before the
-  result + tier-1 measurement; rule-3 wording in AGENTS.md/SPEC.md. Red run first (probe),
-  nothing weakened, no ADR (no surprising decision).
+- Stage-planned progression-engine in `steps.json`: added 1.1 Plan-sheet oracle,
+  1.2 Hypertrophie/Maximalkraft rules, 1.3 Taper/test/Kontrast, 1.4 finger protocols,
+  1.5 weekly loads + Plan validation/codec, 1.6 adjustment composition. No production code,
+  no measurements, no weakened criteria, no ADR.
 
 ## Next step
 
-- Every step in steps.json passes. Stage-plan the next component: progression-engine (the xlsx
-  Plan sheet + Notes now supply the §5.x facts) or persistence-migrations (GRDB, bounded; the
-  Codable SessionLog is ready to store).
-- Re-verify the M0 spike when xtool 2.0.0 stable ships (beta pin is temporary).
+- Run step 1.1: independent Plan-sheet oracle + `ProgressionOracleTests` (Linux-computable,
+  tier 1). Then 1.2–1.6 in order.
+- Alternative if preferred over progression-engine: stage-plan `persistence-migrations`.
 
 ## Waiting for the user
 
-- Full spec document (§5.x) — still outside the repo; steps.json components carry the
-  extracted facts.
-- PR #18: merge decision once CI is green.
+- Confirm the extracted Notes rules are the §5.6 facts (full spec is still outside the
+  repo); if §5.6 adds rules, name or paste them before 1.5/1.6.
+- Merge decision for this stage-plan PR once CI is green.
