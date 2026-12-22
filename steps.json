@@ -50,7 +50,9 @@
       "reference": "Spec §6.1.",
       "cheapestWayToReference": "`swift test` invalid plans on Linux.",
       "proxyUntilThen": "Validation returns expected errors (tier 3).",
-      "measurements": []
+      "measurements": [
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter ValidationTests (6 tests, 0 failures)", "outcome": "missing reference value, negative load and empty day rejected with locations; valid plan passes clean; all issues reported at once" }
+      ]
     },
     {
       "id": "persistence-migrations",
@@ -190,8 +192,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ValidationTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ValidationTests` -> Executed 6 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). PlanValidator.validate reports every issue at once with week/day/exercise/set locations: missing reference value (percentOfReference for a lift absent from plan.references), negative load (negative absoluteKg or negative percent), empty day (day without exercises); a valid plan returns no issues.",
       "weakened": []
     },
     {
