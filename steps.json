@@ -260,8 +260,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionRulesTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionRulesTests` -> Executed 7 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `ProgressionEngine.standard` generates every Hypertrophie row (weeks 1–4: 4 sets × 12/10/8/6 reps at 65/70/75/80% 1RM, 180 s rest) and Maximalkraft row (weeks 6–9: Di 4×6, Do/Fr 4×4, So 3×2 starting at 80/85/91.25% with +1.5 pp/week per lane, 180 s rest) for Klimmzug and Bankdrücken, matching all 24 oracle rows. Unknown block/week/day and unknown plan week throw typed `ProgressionError`s. A test-only `LinearBlockSpec` with 3 weeks, +2.5 pp/week, −1 rep/week and custom lanes generates its own values and refuses week 4 — the rules are not a copied 42-row table.",
       "weakened": []
     },
     {
