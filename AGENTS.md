@@ -79,3 +79,6 @@ shell. A never-rule that must hold against the shell gets a test in the git hook
   plain `swift build` works (the linker probe passes there); keep the CI command plain, and do
   **not** switch CI to `ubuntu-latest` — it is now Ubuntu 26.04, which `swift-actions/setup-swift`
   rejects.
+- The OpenCode iPad app fetches slash commands when it connects and ignores `command.updated`
+  events: after adding or editing `.opencode/commands/`, quit and reopen the app — a server-side
+  `opencode reload` does not refresh a running app session (seen on v2.6.6).
