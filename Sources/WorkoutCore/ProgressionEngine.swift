@@ -7,6 +7,8 @@ public enum ProgressionError: Error, Equatable, Sendable {
   case unknownWeek(block: String, week: Int)
   case unknownPlanWeek(week: Int)
   case unknownDay(block: String, week: Int, day: String)
+  case missingFingerProtocol(block: String, week: Int, day: String)
+  case invalidFingerProtocol(String)
 }
 
 /// Rest prescribed for one working set. Most blocks use a fixed rest; contrast
@@ -77,16 +79,18 @@ public struct PrescribedDay: Equatable, Sendable {
   public var weekday: String
   public var isTestDay: Bool
   public var lifts: [PrescribedLift]
+  public var finger: FingerPrescription?
 
   public init(
     week: Int, block: String, weekday: String, isTestDay: Bool,
-    lifts: [PrescribedLift]
+    lifts: [PrescribedLift], finger: FingerPrescription? = nil
   ) {
     self.week = week
     self.block = block
     self.weekday = weekday
     self.isTestDay = isTestDay
     self.lifts = lifts
+    self.finger = finger
   }
 }
 
@@ -321,6 +325,251 @@ public struct ContrastBlockSpec: Equatable, Sendable {
     ])
 }
 
+/// Hangs prescribed per set on the fingerboard: a fixed count or "bis N".
+public enum FingerHangs: Equatable, Sendable {
+  case fixed(Int)
+  case upTo(Int)
+}
+
+/// Fully resolved fingerboard prescription for one training day. Percentages
+/// use percentage points of the 7s-Max reference (85 means 85%), matching the
+/// lift fields; test days leave the working weight unresolved.
+public struct FingerPrescription: Equatable, Sendable {
+  public var grip: String
+  public var protocolLabel: String
+  public var sets: Int?
+  public var hangsPerSet: FingerHangs?
+  public var durationSeconds: Int?
+  public var percentOfMax: Double?
+  public var isNewReferenceTest: Bool
+  public var rest: ProgressionRest?
+
+  public init(
+    grip: String,
+    protocolLabel: String,
+    sets: Int? = nil,
+    hangsPerSet: FingerHangs? = nil,
+    durationSeconds: Int? = nil,
+    percentOfMax: Double? = nil,
+    isNewReferenceTest: Bool = false,
+    rest: ProgressionRest? = nil
+  ) {
+    self.grip = grip
+    self.protocolLabel = protocolLabel
+    self.sets = sets
+    self.hangsPerSet = hangsPerSet
+    self.durationSeconds = durationSeconds
+    self.percentOfMax = percentOfMax
+    self.isNewReferenceTest = isNewReferenceTest
+    self.rest = rest
+  }
+}
+
+/// Mechanical definition of a fingerboard protocol. Labels shown on the plan
+/// sheet are derived from these values so a malformed protocol cannot be
+/// emitted silently.
+public enum FingerProtocolSpec: Equatable, Sendable {
+  case maxHang(
+    sets: Int, hangs: Int, durationSeconds: Int, restSeconds: Int, alternatingGrip: Bool)
+  case intermittent(
+    sets: Int, hangs: FingerHangs, workSeconds: Int, pauseSeconds: Int, restSeconds: Int?)
+  case maxTest(durationSeconds: Int, restSeconds: Int)
+  case contrastEmbedded(label: String)
+}
+
+/// One scheduled finger protocol: grip, protocol mechanics and — where the
+/// sheet prescribes a percentage — intensity relative to the 7s-Max reference.
+public struct FingerDaySpec: Equatable, Sendable {
+  public var grip: String
+  public var protocolSpec: FingerProtocolSpec
+  public var percentOfMax: Double?
+
+  public init(grip: String, protocolSpec: FingerProtocolSpec, percentOfMax: Double? = nil) {
+    self.grip = grip
+    self.protocolSpec = protocolSpec
+    self.percentOfMax = percentOfMax
+  }
+}
+
+public enum FingerDayRule: Equatable, Sendable {
+  /// Explicitly no fingerboard work on this day (Taper week 14 Thu/Fri).
+  case none
+  case prescription(FingerDaySpec)
+}
+
+public struct FingerScheduledDay: Equatable, Sendable {
+  public var weekday: String
+  public var rule: FingerDayRule
+
+  public init(weekday: String, rule: FingerDayRule) {
+    self.weekday = weekday
+    self.rule = rule
+  }
+}
+
+public struct FingerScheduledWeek: Equatable, Sendable {
+  public var days: [FingerScheduledDay]
+
+  public init(days: [FingerScheduledDay]) {
+    self.days = days
+  }
+}
+
+/// Per-week finger schedule used by Taper and Kontrast weeks.
+public struct FingerSchedule: Equatable, Sendable {
+  public var weeks: [FingerScheduledWeek]
+
+  public init(weeks: [FingerScheduledWeek]) {
+    self.weeks = weeks
+  }
+
+  private static let campusDay = FingerScheduledDay(
+    weekday: "Di",
+    rule: .prescription(
+      FingerDaySpec(
+        grip: "Campus",
+        protocolSpec: .contrastEmbedded(
+          label: "Power Slaps im Kontrast, kein separates Fingerboard"))))
+  private static let campusThuFri = FingerScheduledDay(
+    weekday: "Do/Fr",
+    rule: .prescription(
+      FingerDaySpec(
+        grip: "Campus",
+        protocolSpec: .contrastEmbedded(
+          label: "Power Slaps im Kontrast, kein separates Fingerboard"))))
+  private static let testDay = FingerScheduledDay(
+    weekday: "So",
+    rule: .prescription(
+      FingerDaySpec(
+        grip: "H + O", protocolSpec: .maxTest(durationSeconds: 7, restSeconds: 180))))
+
+  private static func taperIntermittent(grip: String) -> FingerDayRule {
+    .prescription(
+      FingerDaySpec(
+        grip: grip,
+        protocolSpec: .intermittent(
+          sets: 1, hangs: .fixed(6), workSeconds: 10, pauseSeconds: 6, restSeconds: nil),
+        percentOfMax: 80))
+  }
+
+  private static func taperMaxHang(grip: String) -> FingerDayRule {
+    .prescription(
+      FingerDaySpec(
+        grip: grip,
+        protocolSpec: .maxHang(
+          sets: 3, hangs: 1, durationSeconds: 5, restSeconds: 120, alternatingGrip: false),
+        percentOfMax: 80))
+  }
+
+  private static func kontrastWeek(sundayGrip: String) -> FingerScheduledWeek {
+    FingerScheduledWeek(days: [
+      campusDay,
+      campusThuFri,
+      FingerScheduledDay(
+        weekday: "So",
+        rule: .prescription(
+          FingerDaySpec(
+            grip: sundayGrip,
+            protocolSpec: .maxHang(
+              sets: 3, hangs: 1, durationSeconds: 5, restSeconds: 120,
+              alternatingGrip: false),
+            percentOfMax: 90))),
+    ])
+  }
+
+  public static let taperWeek5 = FingerSchedule(weeks: [
+    FingerScheduledWeek(days: [
+      FingerScheduledDay(weekday: "Di", rule: taperIntermittent(grip: "Half")),
+      FingerScheduledDay(weekday: "Do/Fr", rule: taperIntermittent(grip: "Open")),
+      testDay,
+    ])
+  ])
+
+  public static let taperWeek10 = FingerSchedule(weeks: [
+    FingerScheduledWeek(days: [
+      FingerScheduledDay(weekday: "Di", rule: taperMaxHang(grip: "Half")),
+      FingerScheduledDay(weekday: "Do/Fr", rule: taperMaxHang(grip: "Open")),
+      testDay,
+    ])
+  ])
+
+  public static let taperWeek14 = FingerSchedule(weeks: [
+    FingerScheduledWeek(days: [
+      FingerScheduledDay(weekday: "Di", rule: taperMaxHang(grip: "Open")),
+      FingerScheduledDay(weekday: "Do/Fr", rule: .none),
+      testDay,
+    ])
+  ])
+
+  public static let kontrast = FingerSchedule(weeks: [
+    kontrastWeek(sundayGrip: "Half"),
+    kontrastWeek(sundayGrip: "Open"),
+    kontrastWeek(sundayGrip: "Half"),
+  ])
+}
+
+/// Repeating finger rule for linear blocks (Hypertrophie and Maximalkraft):
+/// Max Hang on Tue/Sun and intermittent hangs on Thu/Fri, each following the
+/// block's per-week percentages.
+public struct NormalLinearFingerSpec: Equatable, Sendable {
+  public var weekCount: Int
+  public var maxHangWeekdays: [String]
+  public var intermittentWeekday: String
+  public var maxHangGrip: String
+  /// Grips alternate by absolute plan-week parity (odd/even).
+  public var intermittentGripOddWeek: String
+  public var intermittentGripEvenWeek: String
+  public var maxHangPercents: [Double]
+  public var intermittentPercents: [Double]
+  public var maxHangProtocol: FingerProtocolSpec
+  public var intermittentProtocol: FingerProtocolSpec
+
+  public init(
+    weekCount: Int,
+    maxHangWeekdays: [String],
+    intermittentWeekday: String,
+    maxHangGrip: String,
+    intermittentGripOddWeek: String,
+    intermittentGripEvenWeek: String,
+    maxHangPercents: [Double],
+    intermittentPercents: [Double],
+    maxHangProtocol: FingerProtocolSpec,
+    intermittentProtocol: FingerProtocolSpec
+  ) {
+    self.weekCount = weekCount
+    self.maxHangWeekdays = maxHangWeekdays
+    self.intermittentWeekday = intermittentWeekday
+    self.maxHangGrip = maxHangGrip
+    self.intermittentGripOddWeek = intermittentGripOddWeek
+    self.intermittentGripEvenWeek = intermittentGripEvenWeek
+    self.maxHangPercents = maxHangPercents
+    self.intermittentPercents = intermittentPercents
+    self.maxHangProtocol = maxHangProtocol
+    self.intermittentProtocol = intermittentProtocol
+  }
+
+  public static let standard = NormalLinearFingerSpec(
+    weekCount: 4,
+    maxHangWeekdays: ["Di", "So"],
+    intermittentWeekday: "Do/Fr",
+    maxHangGrip: "H/O",
+    intermittentGripOddWeek: "H → O",
+    intermittentGripEvenWeek: "O → H",
+    maxHangPercents: [85, 87.5, 90, 92.5],
+    intermittentPercents: [80, 80, 82.5, 82.5],
+    maxHangProtocol: .maxHang(
+      sets: 6, hangs: 1, durationSeconds: 7, restSeconds: 120, alternatingGrip: true),
+    intermittentProtocol: .intermittent(
+      sets: 2, hangs: .upTo(12), workSeconds: 10, pauseSeconds: 6, restSeconds: 240)
+  )
+}
+
+/// How a scheduled block assigns finger protocols to its days.
+public enum FingerBlockRule: Equatable, Sendable {
+  case normalLinear(NormalLinearFingerSpec)
+  case schedule(FingerSchedule)
+}
+
 /// The rule behind one scheduled block. New block shapes add cases here rather
 /// than tables of precomputed days.
 public enum ProgressionBlockRule: Equatable, Sendable {
@@ -342,11 +591,16 @@ public struct ScheduledBlock: Equatable, Sendable {
   public var name: String
   public var startWeek: Int
   public var rule: ProgressionBlockRule
+  public var fingerRule: FingerBlockRule?
 
-  public init(name: String, startWeek: Int, rule: ProgressionBlockRule) {
+  public init(
+    name: String, startWeek: Int, rule: ProgressionBlockRule,
+    fingerRule: FingerBlockRule? = nil
+  ) {
     self.name = name
     self.startWeek = startWeek
     self.rule = rule
+    self.fingerRule = fingerRule
   }
 
   public var weekRange: ClosedRange<Int> {
@@ -368,13 +622,23 @@ public struct ProgressionEngine: Equatable, Sendable {
   /// Maximalkraft 6–9, Taper 10, Kontrast 11–13, Taper 14.
   public static let standard = ProgressionEngine(blocks: [
     ScheduledBlock(
-      name: "Hypertrophie", startWeek: 1, rule: .linear(.hypertrophie)),
-    ScheduledBlock(name: "Taper", startWeek: 5, rule: .taper(.week5)),
+      name: "Hypertrophie", startWeek: 1, rule: .linear(.hypertrophie),
+      fingerRule: .normalLinear(.standard)),
     ScheduledBlock(
-      name: "Maximalkraft", startWeek: 6, rule: .linear(.maximalkraft)),
-    ScheduledBlock(name: "Taper", startWeek: 10, rule: .taper(.week10)),
-    ScheduledBlock(name: "Kontrast", startWeek: 11, rule: .contrast(.standard)),
-    ScheduledBlock(name: "Taper", startWeek: 14, rule: .taper(.week14)),
+      name: "Taper", startWeek: 5, rule: .taper(.week5),
+      fingerRule: .schedule(.taperWeek5)),
+    ScheduledBlock(
+      name: "Maximalkraft", startWeek: 6, rule: .linear(.maximalkraft),
+      fingerRule: .normalLinear(.standard)),
+    ScheduledBlock(
+      name: "Taper", startWeek: 10, rule: .taper(.week10),
+      fingerRule: .schedule(.taperWeek10)),
+    ScheduledBlock(
+      name: "Kontrast", startWeek: 11, rule: .contrast(.standard),
+      fingerRule: .schedule(.kontrast)),
+    ScheduledBlock(
+      name: "Taper", startWeek: 14, rule: .taper(.week14),
+      fingerRule: .schedule(.taperWeek14)),
   ])
 
   public func week(_ number: Int) throws -> PrescribedWeek {
@@ -412,6 +676,14 @@ public struct ProgressionEngine: Equatable, Sendable {
   }
 
   private func day(block: ScheduledBlock, week: Int, weekday: String) throws -> PrescribedDay {
+    var prescribed = try workingDay(block: block, week: week, weekday: weekday)
+    prescribed.finger = try finger(block: block, week: week, weekday: weekday)
+    return prescribed
+  }
+
+  private func workingDay(
+    block: ScheduledBlock, week: Int, weekday: String
+  ) throws -> PrescribedDay {
     switch block.rule {
     case .linear(let spec):
       guard let lane = spec.lanes.first(where: { $0.weekday == weekday }) else {
@@ -482,6 +754,193 @@ public struct ProgressionEngine: Equatable, Sendable {
       }
       return PrescribedDay(
         week: week, block: block.name, weekday: weekday, isTestDay: false, lifts: lifts)
+    }
+  }
+
+  // MARK: - Finger protocols
+
+  private func finger(
+    block: ScheduledBlock, week: Int, weekday: String
+  ) throws -> FingerPrescription? {
+    guard let fingerRule = block.fingerRule else { return nil }
+    let weekIndex = week - block.startWeek
+    let daySpec: FingerDaySpec
+    switch fingerRule {
+    case .normalLinear(let spec):
+      try validateNormalFingerSpec(spec)
+      guard weekIndex >= 0, weekIndex < spec.weekCount else {
+        throw ProgressionError.missingFingerProtocol(block: block.name, week: week, day: weekday)
+      }
+      if spec.maxHangWeekdays.contains(weekday) {
+        daySpec = FingerDaySpec(
+          grip: spec.maxHangGrip,
+          protocolSpec: spec.maxHangProtocol,
+          percentOfMax: spec.maxHangPercents[weekIndex])
+      } else if weekday == spec.intermittentWeekday {
+        let grip =
+          week % 2 == 1 ? spec.intermittentGripOddWeek : spec.intermittentGripEvenWeek
+        daySpec = FingerDaySpec(
+          grip: grip,
+          protocolSpec: spec.intermittentProtocol,
+          percentOfMax: spec.intermittentPercents[weekIndex])
+      } else {
+        throw ProgressionError.missingFingerProtocol(block: block.name, week: week, day: weekday)
+      }
+
+    case .schedule(let schedule):
+      guard weekIndex >= 0, schedule.weeks.indices.contains(weekIndex) else {
+        throw ProgressionError.missingFingerProtocol(block: block.name, week: week, day: weekday)
+      }
+      guard
+        let scheduled = schedule.weeks[weekIndex].days.first(where: { $0.weekday == weekday })
+      else {
+        throw ProgressionError.missingFingerProtocol(block: block.name, week: week, day: weekday)
+      }
+      switch scheduled.rule {
+      case .none:
+        return nil
+      case .prescription(let spec):
+        daySpec = spec
+      }
+    }
+    return try makeFinger(daySpec)
+  }
+
+  private func makeFinger(_ day: FingerDaySpec) throws -> FingerPrescription {
+    let grip = day.grip.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !grip.isEmpty else {
+      throw ProgressionError.invalidFingerProtocol("finger grip is empty")
+    }
+    try validateFingerProtocol(day.protocolSpec)
+
+    switch day.protocolSpec {
+    case .maxHang(let sets, let hangs, let duration, let rest, let alternatingGrip):
+      let percent = try requiredPercent(day.percentOfMax, for: "Max Hang")
+      return FingerPrescription(
+        grip: grip,
+        protocolLabel: alternatingGrip ? "Max Hang (H/O abwechselnd)" : "Max Hang",
+        sets: sets,
+        hangsPerSet: .fixed(hangs),
+        durationSeconds: duration,
+        percentOfMax: percent,
+        isNewReferenceTest: false,
+        rest: .seconds(rest)
+      )
+
+    case .intermittent(let sets, let hangs, let work, let pause, let rest):
+      let percent = try requiredPercent(day.percentOfMax, for: "intermittent hangs")
+      let resolvedRest: ProgressionRest =
+        rest.map { ProgressionRest.seconds($0) } ?? ProgressionRest.none
+      return FingerPrescription(
+        grip: grip,
+        protocolLabel: "Intermittierend \(work) s an / \(pause) s Pause",
+        sets: sets,
+        hangsPerSet: hangs,
+        durationSeconds: work,
+        percentOfMax: percent,
+        isNewReferenceTest: false,
+        rest: resolvedRest
+      )
+
+    case .maxTest(let duration, let rest):
+      try rejectPercent(day.percentOfMax, for: "7s-Max test")
+      return FingerPrescription(
+        grip: grip,
+        protocolLabel: "\(duration)s-Max-Test",
+        durationSeconds: duration,
+        isNewReferenceTest: true,
+        rest: .seconds(rest)
+      )
+
+    case .contrastEmbedded(let label):
+      try rejectPercent(day.percentOfMax, for: "embedded contrast protocol")
+      return FingerPrescription(grip: grip, protocolLabel: label)
+    }
+  }
+
+  private func validateNormalFingerSpec(_ spec: NormalLinearFingerSpec) throws {
+    guard spec.weekCount > 0 else {
+      throw ProgressionError.invalidFingerProtocol("week count must be positive")
+    }
+    guard !spec.maxHangWeekdays.isEmpty,
+      spec.maxHangWeekdays.allSatisfy({ !$0.trimmingCharacters(in: .whitespaces).isEmpty })
+    else {
+      throw ProgressionError.invalidFingerProtocol("max-hang weekdays are empty")
+    }
+    guard !spec.intermittentWeekday.trimmingCharacters(in: .whitespaces).isEmpty else {
+      throw ProgressionError.invalidFingerProtocol("intermittent weekday is empty")
+    }
+    let grips = [
+      spec.maxHangGrip, spec.intermittentGripOddWeek, spec.intermittentGripEvenWeek,
+    ]
+    guard grips.allSatisfy({ !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }) else {
+      throw ProgressionError.invalidFingerProtocol("linear finger grip is empty")
+    }
+    guard spec.maxHangPercents.count == spec.weekCount else {
+      throw ProgressionError.invalidFingerProtocol(
+        "max-hang percentage schedule must cover \(spec.weekCount) weeks")
+    }
+    guard spec.intermittentPercents.count == spec.weekCount else {
+      throw ProgressionError.invalidFingerProtocol(
+        "intermittent percentage schedule must cover \(spec.weekCount) weeks")
+    }
+    for percent in spec.maxHangPercents + spec.intermittentPercents {
+      guard percent > 0, percent <= 100 else {
+        throw ProgressionError.invalidFingerProtocol(
+          "percentage of 7s-Max \(percent) is outside (0, 100]")
+      }
+    }
+    try validateFingerProtocol(spec.maxHangProtocol)
+    try validateFingerProtocol(spec.intermittentProtocol)
+  }
+
+  private func validateFingerProtocol(_ spec: FingerProtocolSpec) throws {
+    switch spec {
+    case .maxHang(let sets, let hangs, let duration, let rest, _):
+      guard sets > 0, hangs > 0, duration > 0, rest > 0 else {
+        throw ProgressionError.invalidFingerProtocol(
+          "max hang sets/hangs/duration/rest must be positive")
+      }
+    case .intermittent(let sets, let hangs, let work, let pause, let rest):
+      let hangCount: Int
+      switch hangs {
+      case .fixed(let count): hangCount = count
+      case .upTo(let count): hangCount = count
+      }
+      guard sets > 0, hangCount > 0, work > 0, pause > 0 else {
+        throw ProgressionError.invalidFingerProtocol(
+          "intermittent sets/hangs/work/pause must be positive")
+      }
+      if let rest {
+        guard rest > 0 else {
+          throw ProgressionError.invalidFingerProtocol("intermittent rest must be positive")
+        }
+      }
+    case .maxTest(let duration, let rest):
+      guard duration > 0, rest > 0 else {
+        throw ProgressionError.invalidFingerProtocol("max-test duration/rest must be positive")
+      }
+    case .contrastEmbedded(let label):
+      guard !label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+        throw ProgressionError.invalidFingerProtocol("embedded contrast label is empty")
+      }
+    }
+  }
+
+  private func requiredPercent(_ percent: Double?, for name: String) throws -> Double {
+    guard let percent else {
+      throw ProgressionError.invalidFingerProtocol("\(name) requires a percent of 7s-Max")
+    }
+    guard percent > 0, percent <= 100 else {
+      throw ProgressionError.invalidFingerProtocol(
+        "\(name) percent \(percent) is outside (0, 100]")
+    }
+    return percent
+  }
+
+  private func rejectPercent(_ percent: Double?, for name: String) throws {
+    guard percent == nil else {
+      throw ProgressionError.invalidFingerProtocol("\\(name) must not prescribe a percentage")
     }
   }
 }
