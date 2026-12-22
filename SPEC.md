@@ -53,7 +53,7 @@ Every proxy is tier 3 until checked against its reference; `pass` in `steps.json
 
 1. No Excel/CSV importer (spec non-goal) — plans built natively. Enforced by test: no importer code.
 2. No iCloud/CloudKit/push assumed — data stays local, free-account-safe. Enforced by boundary rule: core must not import CloudKit/Network (precommit + CI).
-3. Logs never rewritten by plan edits — resolved targets snapshotted into each session. Enforced by snapshot-immutability test (CI).
+3. Logs never rewritten by plan edits — resolved targets snapshotted into each session. Enforced by `SessionLog` + `LoggingModelTests` (CI `swift test`).
 4. Reference values never updated silently — user confirms before a training max changes. Enforced by UI ask rule (user action).
 5. No signing identities, Apple credentials, personal data in repo — bundle-id prefix configurable. Enforced by CI secret scan + `.gitignore`.
 6. Adjustment rule active only when on globally AND per plan; reduction amount user-configurable. Enforced by `AdjustmentSettings` + `AdjustmentRuleTests` (CI `swift test`).

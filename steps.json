@@ -70,7 +70,14 @@
       "reference": "Spec §5.8.",
       "cheapestWayToReference": "`swift test` snapshot equality on Linux.",
       "proxyUntilThen": "Snapshot == resolved target (tier 3).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-22",
+          "tier": 1,
+          "source": "swift test --filter LoggingModelTests (7 tests, 0 failures)",
+          "outcome": "SessionLog.start snapshots hand-computed resolved kg/reps/rest per set (never-rule 3); a post-logging plan edit (reference, reps, deleted week) leaves the encoded SessionLog byte-identical; unknown week/day and missing reference throw instead of snapshotting"
+        }
+      ]
     },
     {
       "id": "timer-timestamps",
@@ -194,6 +201,19 @@
       "killLine": null,
       "pass": true,
       "result": "`swift test --filter ValidationTests` -> Executed 6 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). PlanValidator.validate reports every issue at once with week/day/exercise/set locations: missing reference value (percentOfReference for a lift absent from plan.references), negative load (negative absoluteKg or negative percent), empty day (day without exercises); a valid plan returns no issues.",
+      "weakened": []
+    },
+    {
+      "id": "0.6",
+      "component": "logging-model",
+      "title": "Stage 0: session logs snapshot resolved targets at start and survive plan edits",
+      "criterion": "`swift test --filter LoggingModelTests` passes: (a) starting a session from a plan resolves every set's load per spec §5.6 and snapshots targetKg/targetReps/targetRestSeconds into the Session/SetLog, asserted against hand-computed kg values (the test never asks LoadResolution for its own answer); (b) a probe test where a post-logging plan edit (reference change, prescription change, week deletion) leaves the encoded bytes of the stored SessionLog identical; (c) adversarial refusals: an unknown week or day, and a missing reference, throw instead of producing a log.",
+      "criterionWritten": "2026-12-22",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter LoggingModelTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter LoggingModelTests` -> Executed 7 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). SessionLog.start resolves every set's load via LoadResolution (spec §5.6) and snapshots targetKg/targetReps/targetRestSeconds into SessionLog/ExerciseLog/SetLog; tests assert hand-computed kg (101.5/102.5/82.5/80.0/49.5/153.0), never asking LoadResolution for its own answer. Never-rule 3 probe: after logging, a plan edit (Back Squat reference 140->160, a rep change, a deleted week) leaves the encoded SessionLog byte-identical while a freshly started session sees the new 116.0 kg / 5 reps. Adversarial: unknown week/day and a missing reference throw SessionLogError/LoadResolutionError instead of snapshotting. SessionLog round-trips through Codable.",
       "weakened": []
     },
     {

@@ -46,7 +46,8 @@ German-ready strings.
 - No iCloud/CloudKit/push assumed — data stays local, free-account-safe. Enforced by
   boundary rule: core must not import CloudKit/Network (precommit text/boundary + CI).
 - Logs never rewritten by plan edits — resolved targets snapshotted into each session.
-  To be enforced by the snapshot-immutability test (future; no test exists yet).
+  Enforced by `SessionLog` + `LoggingModelTests` (snapshot == hand-computed target;
+  encoded log byte-identical under plan edits; step 0.6, CI `swift test`).
 - Reference values never updated silently — user confirms before a training max changes.
   Enforced by UI ask rule (user action; Claude Code only).
 - No signing identities, Apple credentials, personal data in repo — bundle-id prefix

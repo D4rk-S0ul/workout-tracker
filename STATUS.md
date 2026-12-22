@@ -7,37 +7,34 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- Stage 0 complete (0.1-0.5 all pass, PR #16 merged): load resolution, adjustment rules,
-  schema-versioned plan codec, plan validation. `swift test` 34/34; WorkoutCore carries
-  all four surfaces.
-- Progression oracle landed: `reference/Krafttraining.xlsx` - the user's 14-week workbook,
-  sanitized before committing (Log entries cleared, string table rebuilt; Plan formulas +
-  cached values and Notes methodology intact). The untouched original stays outside the
-  repo. M1 progression work is unblocked; the full spec doc (§5.x) still lives outside.
-- AGENTS.md/SPEC.md never-rule 6 now names its enforcement (`AdjustmentSettings` +
-  `AdjustmentRuleTests`, step 0.3). Rules 1 and 3 still say future - correctly.
-- Toolchain: xtool 2.0.0-beta.5 (1.26 stable dead-strips widget appexes, upstream #313);
-  device-session budget 2/2 consumed; host 7.7 GiB RAM - `taskset -c 0,1`, scratch on /home.
+- Step 0.6 landed (PR #18, draft): logging-model stage 0 — `SessionLog`/`ExerciseLog`/`SetLog`
+  value types + `SessionLog.start` snapshot factory; `LoggingModelTests` 7/7 (hand-computed kg
+  oracle, byte-identity probe, adversarial refusals, Codable round-trip); full suite 41/41.
+- Never-rule 3 (logs never rewritten by plan edits) now has its enforcement: `SessionLog` +
+  `LoggingModelTests`; AGENTS.md/SPEC.md rule 3 names it (rule-6 pattern). Rule 1 (no-importer
+  test) still says future — correctly.
+- Progression oracle stays landed: `reference/Krafttraining.xlsx` (sanitized); its Log sheet's
+  Soll/Ist structure grounded the snapshot model (log targets independent of the Plan sheet).
+- Toolchain: xtool 2.0.0-beta.5 pinned (1.26 dead-strips widgets, upstream #313); device budget
+  2/2 consumed; host 7.7 GiB RAM — `taskset -c 0,1`, scratch on /home.
 
 ## What changed
 
-- 0.2-0.5 (PR #16, merged 42ed5e9): LoadResolution + 11 tests; AdjustmentSettings/
-  AdjustmentRules + 11; Plan model + PlanCodec + 6; PlanValidator + 6; steps.json results
-  and tier-1 measurements. Nothing weakened.
-- This session: rule-6 wording fix (AGENTS.md, SPEC.md); `reference/Krafttraining.xlsx`
-  landed sanitized - 237 Log cells cleared, 137->107 strings, personal-data token scan
-  clean; sanitizer/verifier in ~/Documents/Programming/xlsx-scratch, kept out of the repo.
+- 0.6 (PR #18, this session): SessionLog/ExerciseLog/SetLog + `SessionLog.start` (resolves via
+  LoadResolution §5.6, snapshots targetKg/targetReps/targetRestSeconds, throws on unknown
+  week/day and missing reference); 7 LoggingModelTests; steps.json criterion written before the
+  result + tier-1 measurement; rule-3 wording in AGENTS.md/SPEC.md. Red run first (probe),
+  nothing weakened, no ADR (no surprising decision).
 
 ## Next step
 
-- Every step in steps.json passes. Stage-plan the next component: persistence-migrations
-  (GRDB, bounded) or logging-model (computable; carries the never-rule 3 snapshot-
-  immutability test). The xlsx Plan sheet + Notes now supply the §5.x facts for
-  progression work.
+- Every step in steps.json passes. Stage-plan the next component: progression-engine (the xlsx
+  Plan sheet + Notes now supply the §5.x facts) or persistence-migrations (GRDB, bounded; the
+  Codable SessionLog is ready to store).
 - Re-verify the M0 spike when xtool 2.0.0 stable ships (beta pin is temporary).
 
 ## Waiting for the user
 
-- Full spec document (§5.x) - still outside the repo; steps.json components carry the
+- Full spec document (§5.x) — still outside the repo; steps.json components carry the
   extracted facts.
-- This session's PR (#17, xlsx + wording): merge decision once CI is green.
+- PR #18: merge decision once CI is green.
