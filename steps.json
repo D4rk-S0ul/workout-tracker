@@ -39,7 +39,9 @@
       "reference": "Spec §5.8, §6.2, §7.3.",
       "cheapestWayToReference": "`swift test` round-trip on Linux.",
       "proxyUntilThen": "Codable round-trip equality (tier 3).",
-      "measurements": []
+      "measurements": [
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter SerializationTests (6 tests, 0 failures)", "outcome": "encode/decode is identity (also via JSON string for file transport); schema version carried in the payload and checked on decode; unsupported versions and malformed payloads refused" }
+      ]
     },
     {
       "id": "plan-validation",
@@ -175,8 +177,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter SerializationTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter SerializationTests` -> Executed 6 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Plan model (Plan/PlanWeek/TrainingDay/Exercise/SetPrescription over LoadBasis, LoadBasis made Codable) round-trips identity through PlanCodec's JSON transport, also via a UTF-8 string for file sharing; the schema version is carried in the payload, checked on decode, and unsupported (older/future) versions or malformed payloads are refused with PlanSerializationError.",
       "weakened": []
     },
     {

@@ -5,7 +5,7 @@ import Foundation
 /// - percentOfReference: load as % of a reference (direct 1RM or estimated).
 /// - percentOfTotalLoad: load as % of total load (body weight + added load).
 /// - bodyweight: load equals body weight.
-public enum LoadBasis: Sendable, Equatable {
+public enum LoadBasis: Codable, Sendable, Equatable {
   case absoluteKg(Double)
   case percentOfReference(lift: String, percent: Double)
   case percentOfTotalLoad(percent: Double)
