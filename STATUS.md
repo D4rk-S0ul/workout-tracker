@@ -3,38 +3,45 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2026-12-16.
+Last session: 2026-12-22.
 
 ## Where we stand
 
-- Setup is done and live on the **public** repo https://github.com/D4rk-S0ul/workout-tracker.
-  First commit `chore: Not Vibing setup + Swift package skeleton` (templates, SPEC.md,
-  AGENTS.md, STATUS.md, steps.json, hooks, CI, SwiftPM skeleton, tools/not-vibing/).
-- Toolchain: Swift 6.4.4 via swiftly on Fedora 45 (not officially supported). Two fixes the
-  `swift build` hook needs are recorded in AGENTS.md → Pitfalls: `libxml2_2.13` (for
-  `libxml2.so.2`) and GNU gold as the default linker (Swift's `/usr/sbin/ld -version_details`
-  probe; binutils 2.47 bfd no longer emits it). `swift build` + `swift test` pass.
-- CI works end to end and is a real gate: green baseline on `main` (run 49892172681); a
-  throwaway PR (#1, now closed) turned CI **red on a genuine test failure** while the narrow
-  pre-commit hook (`--filter LoadResolutionTests`) let it through — the "second instance"
-  earning its keep. Runner pinned to `ubuntu-24.04` because `ubuntu-latest` moved to 26.04,
-  which `swift-actions/setup-swift` rejects.
-- Branch protection on `main` (verified via API): a PR is required, the `check` job must pass
-  and be current, no force-push or delete, enforced for admins. **`main` changes only by
-  merging a green PR** — the pre-commit hook and CI are the layer beneath that.
-- steps.json: step **0.1 pass** (skeleton compiles, tier 1). All other stage-0 steps still
+- Setup live on the public repo; CI is a real gate (green baseline run 49892172681); branch
+  protection on `main` — green PR with `check` required, enforced for admins. License:
+  PolyForm Noncommercial 1.0.0. steps.json: step 0.1 pass (tier 1); 0.2–0.5 and M0 still
   `pass: false`.
-- License: **PolyForm Noncommercial License 1.0.0** (root `LICENSE`, verbatim from SPDX,
-  non-commercial use only). Replaced the stray Apache text swiftly's installer had dropped.
+- Harness: `/session-start` and `/session-end` work as OpenCode slash commands via
+  `.opencode/commands/` shims that load the `.claude/skills/` routines (PR #5, CI `check`
+  green, run 51026800311, awaiting the user's merge decision). OpenCode skills are **not**
+  slash commands there; the iPad app fetches the command list at connect time — quit and
+  reopen the app after command changes (AGENTS.md → Pitfalls).
+- Toolchain on the dev host: Swift 6.4.4 (swiftly, Fedora 45) and **xtool 1.26.0, installed
+  2026-12-22** (`/usr/local/bin/xtool`). The AGENTS.md note "Swift and xtool are not
+  installed on this host" is stale — replace it with measured results when M0 runs.
+
+## What changed
+
+- Fixed `/session-start` missing in OpenCode (it had cost several sessions): added the
+  project command shims and the AGENTS.md pitfall; verified tier 1 via `/api/command` at
+  this location and in the app after a restart. The global shim that leaked `session-end`
+  into every project was removed from the dev machine (outside this repo).
 
 ## Next step
 
-- Step **0.2**: implement the load resolver (`percentOfReference` / `percentOfTotalLoad` /
-  `bodyweight` → kg) and extend `LoadResolutionTests` to cover those, then
-  `swift test --filter LoadResolutionTests`. Brzycki + 0.5 kg rounding are already tier 1;
-  percent-resolution is still tier 3 (never tested).
+- xtool first-app tutorial (https://xtool.sh/tutorials/xtool/first-app — the page returned
+  empty to the fetcher on 2026-12-22; drive from `xtool --help` and retry the page), as the
+  lead-in to step M0: verify `xtool dev build --ipa` exits 0 (criterion as written; kill
+  line: two sessions), then update the stale AGENTS.md toolchain note with what was measured.
+- After that, step 0.2: load resolver (`percentOfReference` / `percentOfTotalLoad` /
+  `bodyweight` → kg, Brzycki + 0.5 kg rounding); extend `LoadResolutionTests`, then
+  `swift test --filter LoadResolutionTests`.
 
 ## Waiting for the user
 
-- M0 (`.ipa` / sideload) still needs `xtool` + Apple ID auth; it was blocked by an Apple 503
-  at `gsa.apple.com`. Revisit on the device host. Not needed for stage-0 pure-Swift work.
+- Merge PR #5? `check` green (run 51026800311); docs/commands-only change.
+- M0's Apple-ID auth question (an earlier 503 at `gsa.apple.com`) — the xtool build will
+  show whether it still blocks signing.
+- Proposal, undecided: a consistency check (audit or hook) that every `.claude/skills/`
+  routine has a matching `.opencode/commands/` shim, so this class of gap cannot recur
+  silently.
