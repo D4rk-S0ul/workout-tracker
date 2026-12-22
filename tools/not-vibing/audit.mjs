@@ -143,6 +143,13 @@ for (const f of ["CLAUDE.md", ".claude/CLAUDE.md", "AGENTS.md"]) {
   if (t !== null) instrText.push([f, t]);
 }
 const ruleLines = [];
+// Boundary rules from tools/not-vibing/config.json are rules too (review F6): a never-line
+// that names a forbidden import or a boundary path is guarded by them, even though no hook
+// command text names the line. Without this the audit overclaims absence on both sides.
+let boundaries = [];
+try {
+  boundaries = JSON.parse(read("tools/not-vibing/config.json") || "{}").boundaries || [];
+} catch {}
 for (const [f, t] of instrText) {
   let inComment = false;
   t.split("\n").forEach((l, i) => {
@@ -156,10 +163,17 @@ for (const [f, t] of instrText) {
     ]
       .map((s) => s.replace(/[*()]+$/g, "").replace(/\/+$/, "").toLowerCase())
       .filter((s) => s.length > 2);
-    const hit = enforcers.find((e) => tokens.some((tk) => e.toLowerCase().includes(tk)));
+    const lower = l.toLowerCase();
+    const boundary = boundaries.find(
+      (b) => (b.forbid || []).some((f) => lower.includes(f.toLowerCase())) || lower.includes((b.path || "").toLowerCase()),
+    );
+    const hit =
+      enforcers.find((e) => tokens.some((tk) => e.toLowerCase().includes(tk))) ||
+      (boundary ? `config.json boundary ${boundary.path}: forbids ${(boundary.forbid || []).join(", ")}` : null);
     ruleLines.push({ at: `${f}:${i + 1}`, text: l.trim().replace(/^[-*]\s*/, "").slice(0, 90), hit });
   });
 }
+if (boundaries.length) facts.push(`- config.json boundary rules considered: ${boundaries.map((b) => b.path).join(", ")}`);
 if (ruleLines.length) {
   facts.push(`- Never/only/opt-in lines in the instruction files (${ruleLines.length}), against the rules and hooks:`);
   for (const r of ruleLines.slice(0, 30)) facts.push(`  - ${r.at}: "${r.text}": ${r.hit ? `matches \`${r.hit.slice(0, 80)}\`` : "no rule or hook names it"}`);
@@ -193,6 +207,15 @@ const skillFiles = listDir(".claude/skills")
   .map((d) => `.claude/skills/${d}/SKILL.md`)
   .filter((p) => existsSync(join(root, p)));
 facts.push(`- Skills: ${skillFiles.length}; old-style commands in \`.claude/commands/\`: ${commandFiles.length}`);
+// Every skill needs a shim in .opencode/commands/ to be reachable as /name in the OpenCode app,
+// which fetches commands, not skills (review F5: the two lists drifted, 2 of 4). They must agree.
+const shimNames = listDir(".opencode/commands").filter((f) => f.endsWith(".md")).map((f) => f.replace(/\.md$/, ""));
+const skillNames = skillFiles.map((p) => p.split("/").slice(-2, -1)[0]);
+const skillsWithoutShim = skillNames.filter((n) => !shimNames.includes(n));
+const shimsWithoutSkill = shimNames.filter((n) => !skillNames.includes(n));
+facts.push(`- Skill shims in \`.opencode/commands/\`: ${shimNames.join(", ") || "none"}`);
+if (skillsWithoutShim.length || shimsWithoutSkill.length)
+  find(2, `Skill↔shim mismatch: skills without a shim (${skillsWithoutShim.join(", ")}); shims without a skill (${shimsWithoutSkill.join(", ")}). The OpenCode app fetches commands, so a skill without a shim is unreachable as /name there.`);
 if (commandFiles.length) find(1, `${commandFiles.length} file(s) in \`.claude/commands/\` (${commandFiles.slice(0, 5).join(", ")}): commands are skills now. Move each to \`.claude/skills/<name>/SKILL.md\`, which adds frontmatter such as \`disable-model-invocation\`.`);
 const sideEffects = /\b(git push|npm publish|gh release create|git tag \S+|deploy(s|ing)?|publish(es|ing)?|upload(s|ing)?)\b/i;
 const unguarded = [...commandFiles.map((f) => `.claude/commands/${f}`), ...skillFiles].filter((p) => {
@@ -321,8 +344,19 @@ if (stepsText === null) {
     steps = null;
     find(3, "`steps.json` is not valid JSON.");
   }
+  // Measurements are objects { date, what, tier } or plain strings "YYYY-MM-DD, tier N, source: ..."
+  // (review F6: the old filter only saw objects and misreported string measurements as none).
+  const measure = (m) => {
+    if (m && typeof m === "object") return m;
+    const s = String(m ?? "");
+    return {
+      date: (/^(\d{4}-\d{2}-\d{2})/.exec(s) || [])[1] || "?",
+      tier: Number((/, tier (\d)/.exec(s) || [])[1] || 0),
+      what: s.replace(/^[\d-]+, tier \d+, (source: )?/, "").slice(0, 70),
+    };
+  };
   for (const c of steps?.components || []) {
-    const good = (c.measurements || []).filter((m) => m.tier === 1 || m.tier === 2).sort((a, b) => (a.date < b.date ? 1 : -1));
+    const good = (c.measurements || []).map(measure).filter((m) => m.tier === 1 || m.tier === 2).sort((a, b) => (a.date < b.date ? 1 : -1));
     facts.push(`- ${c.id} (${c.kind}): reference "${c.reference || "none"}"; last tier-1/2 measurement ${good[0] ? `${good[0].date} (${good[0].what}, tier ${good[0].tier})` : "none"}`);
     if (!good.length && c.kind === "observed") find(3, `Observed component \`${c.id}\` has no tier-1 or tier-2 measurement: every number about it is a proxy nobody checked.`);
     else if (!good.length) find(2, `Component \`${c.id}\` (${c.kind}) has no tier-1 or tier-2 measurement yet.`);
@@ -344,7 +378,7 @@ if (adrDir) {
     if (/^\W*status\W*:?\W*(superseded|deprecated|rejected)/im.test(t)) continue;
     adrsInForce++;
     t.split("\n").forEach((l, i) => {
-      if (/may favou?r|drafted by|self-graded|graded by the same|same (session|model)|\bbias(ed)?\b|not (yet )?(calibrated|checked|validated)|never (calibrated|checked|validated)/i.test(l)) caveats.push(`${adrDir}/${f}:${i + 1}`);
+      if (/may favou?r|drafted by|self-graded|graded by the same|same (session|model)|\bbias(ed)?\b|not (yet )?(calibrated|checked|validated)|never (calibrated|checked|validated)|to be (confirmed|verified|checked|measured|tested|settled)/i.test(l)) caveats.push(`${adrDir}/${f}:${i + 1}`);
     });
   }
   facts.push(`- ADRs in force: ${adrsInForce}; lines where one records a caveat about its own evidence: ${caveats.join(", ") || "none"}`);

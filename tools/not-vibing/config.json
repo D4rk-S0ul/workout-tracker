@@ -8,7 +8,7 @@
       "swift test"
     ],
     "typecheck": "swift build",
-    "lintFile": "swift-format lint {file}"
+    "lintFile": "swift-format lint --strict {file}"
   },
   "lintExtensions": [
     ".swift"

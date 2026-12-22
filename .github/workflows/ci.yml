@@ -26,4 +26,5 @@ jobs:
       # Stack-specific setup and the full suite: filled in by /not-vibing:new.
       - run: swift build
       - run: node tools/not-vibing/text-check-all.mjs
+      - run: node tools/not-vibing/secret-scan.mjs
       - run: swift test
