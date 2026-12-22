@@ -23,12 +23,12 @@ German-ready strings.
   `node tools/not-vibing/full-check.mjs` runs it and records the commit it passed on)
 - typecheck: `swift build` (under ~30 s)
 - lint: `swift-format lint` (fallback: swiftlint)
-- ipa: `xtool dev build --ipa` (`[Likely]` command — verify on the Swift machine)
+- ipa: `xtool dev build --ipa` (verified 2026-12-22: exits 0, writes the .ipa; `--sign`
+  needs a device registered with the Apple team — 409 without one)
 
-> Toolchain note: Swift and xtool are **not installed on this host**, so `swift build`/
-> `swift test`/`xtool` are proposed commands that must be verified on the development
-> machine. The Not Vibing text/boundary enforcement runs in Node here and works without
-> Swift.
+> Toolchain note (measured 2026-12-22): Swift 6.4.4 + xtool 1.26.0 **are** installed here;
+> `swift build` exits 0 and `xtool dev build --ipa` built an iOS .ipa (M0 spike, steps.json);
+> signed builds 409 without a registered device. Not Vibing enforcement runs in Node.
 
 ## How we work
 
@@ -66,9 +66,10 @@ shell. A never-rule that must hold against the shell gets a test in the git hook
 
 ## Pitfalls
 
-- xtool commands and widget-extension support are `[Likely]`/`[Guessing]` in the spec:
-  verify on first build. SwiftData / `@Observable` may not compile on Linux — GRDB +
-  `ObservableObject` fallbacks already chosen.
+- xtool widget-extension support verified 2026-12-22 (M0 spike): embeds via `extensions:`
+  in xtool.yml. `@Observable` compiles for iOS targets; SwiftData still unverified — GRDB +
+  `ObservableObject` fallbacks stay chosen. xtool.sh is a JS SPA: `webfetch` returns empty;
+  use websearch or the raw DocC sources in github.com/xtool-org/xtool.
 - Dev host is Fedora 45 + swiftly Swift 6.4.4 (Fedora not officially supported). Two
   setup steps the pre-commit hook (`swift build`) depends on:
   `sudo dnf install -y libxml2_2.13` (toolchain binary needs `libxml2.so.2`; Fedora 45
