@@ -53,8 +53,8 @@ German-ready strings.
   configurable. Enforced by CI secret scan (credential and signing-artifact patterns) +
   `.gitignore`.
 - Adjustment rule active only when on globally AND per plan; reduction amount
-  user-configurable. To be enforced by the computable setting + test (future; no test
-  exists yet).
+  user-configurable. Enforced by `AdjustmentSettings` + `AdjustmentRuleTests`
+  (gating, configurability, non-cumulative reduction; step 0.3, CI `swift test`).
 
 Bash can still write protected paths indirectly: the hooks guard the edit tools, not the
 shell. A never-rule that must hold against the shell gets a test in the git hook and CI.
