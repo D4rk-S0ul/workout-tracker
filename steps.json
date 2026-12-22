@@ -247,8 +247,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionOracleTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionOracleTests` -> Executed 9 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Test-only `ProgressionOracle` hardcodes all 42 Plan-sheet rows (tags 1–42, weeks 1–14, blocks, weekdays, pull-up/bench %1RM/sets/reps/rest/explosive and finger grip/protocol/sets/hangs/duration/%7s-Max/rest). `SheetWorkbookReader` independently unzips/parses the xlsx XML without any progression-engine code; every literal cell matches the fixture, vertical merged rest cells (K/R) are expanded, horizontal V:AC merges do not leak, 230 formula-derived cells (H/O/AA/AB/AD/AE + test-row J/Q) and all 34 `?` cells are recorded unresolved, and the comparator fails on removed or changed cells (tested on G4) plus a missing workbook path.",
       "weakened": []
     },
     {
