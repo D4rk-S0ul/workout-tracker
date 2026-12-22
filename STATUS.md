@@ -32,9 +32,10 @@ Last session: 2026-12-22.
 
 ## Next step
 
-- Step 0.2: load resolver (percentOfReference / percentOfTotalLoad / bodyweight →
-  kg, Brzycki + 0.5 kg rounding); extend `LoadResolutionTests`, then
-  `swift test --filter LoadResolutionTests`.
+- Batch candidate (new session rule): 0.2–0.5 are all Linux-computable, so one session
+  may close all four. Start with 0.2: load resolver (percentOfReference /
+  percentOfTotalLoad / bodyweight → kg, Brzycki + 0.5 kg rounding); extend
+  `LoadResolutionTests`, then `swift test --filter LoadResolutionTests`.
 - When xtool 2.0.0 stable ships, re-verify the spike against it (beta pin is temporary).
 
 ## Waiting for the user

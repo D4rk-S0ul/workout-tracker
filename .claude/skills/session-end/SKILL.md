@@ -4,9 +4,10 @@ description: End a work session - rewrite STATUS.md, update steps.json, commit a
 disable-model-invocation: true
 ---
 
-Before we stop. One session is one step; keep this short, the next session starts fresh.
+Before we stop. One session is one step, or a batch of Linux-computable steps (AGENTS.md);
+keep this short, the next session starts fresh.
 
-1. The step's result in `steps.json`. `pass: true` only if the criterion as first written is
+1. Each step's result in `steps.json` (a batched session reports one result per step). `pass: true` only if the criterion as first written is
    met, on evidence of tier 1 or 2. Otherwise `pass: false` with the number against that
    criterion in `result`. Say which it is, with the command and its output, before writing.
 2. Anything relaxed this session (a criterion, a threshold, a check) goes under the step's
