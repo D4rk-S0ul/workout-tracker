@@ -56,7 +56,7 @@ Every proxy is tier 3 until checked against its reference; `pass` in `steps.json
 3. Logs never rewritten by plan edits — resolved targets snapshotted into each session. Enforced by snapshot-immutability test (CI).
 4. Reference values never updated silently — user confirms before a training max changes. Enforced by UI ask rule (user action).
 5. No signing identities, Apple credentials, personal data in repo — bundle-id prefix configurable. Enforced by CI secret scan + `.gitignore`.
-6. Adjustment rule active only when on globally AND per plan; reduction amount user-configurable. Enforced by computable setting + test (CI).
+6. Adjustment rule active only when on globally AND per plan; reduction amount user-configurable. Enforced by `AdjustmentSettings` + `AdjustmentRuleTests` (CI `swift test`).
 
 Rules a hook/CI enforces for every agent leave AGENTS.md (the mechanism's message says what to do). Rules enforced for Claude Code only are marked as such. Bash can still write protected paths indirectly; the hooks guard edit tools, not the shell. A never-rule that must hold against the shell gets a test in the git hook and CI.
 
