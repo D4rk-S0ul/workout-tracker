@@ -7,41 +7,37 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- Stage 0 complete: 0.1-0.5 all pass. 0.2-0.5 closed 2026-12-22 as one Linux-computable
-  batch (tier 1: `swift test` 34/34, full-check recorded on c53acf0, PR #16 draft).
-  M0 passed earlier the same day (device session 2, all five clauses tier 1).
-- WorkoutCore now carries: load resolution (four LoadBasis cases -> kg, 0.5 kg rounding,
-  Brzycki, missing-reference throw); adjustment rules (non-cumulative -5 pp after 2
-  consecutive missed training days, test-day reset, per lift, global+per-plan gating);
-  plan model + schema-versioned JSON codec (unknown versions/malformed payloads refused);
-  plan validation (missing ref / negative load / empty day, all issues with locations).
+- Stage 0 complete (0.1-0.5 all pass, PR #16 merged): load resolution, adjustment rules,
+  schema-versioned plan codec, plan validation. `swift test` 34/34; WorkoutCore carries
+  all four surfaces.
+- Progression oracle landed: `reference/Krafttraining.xlsx` - the user's 14-week workbook,
+  sanitized before committing (Log entries cleared, string table rebuilt; Plan formulas +
+  cached values and Notes methodology intact). The untouched original stays outside the
+  repo. M1 progression work is unblocked; the full spec doc (§5.x) still lives outside.
+- AGENTS.md/SPEC.md never-rule 6 now names its enforcement (`AdjustmentSettings` +
+  `AdjustmentRuleTests`, step 0.3). Rules 1 and 3 still say future - correctly.
 - Toolchain: xtool 2.0.0-beta.5 (1.26 stable dead-strips widget appexes, upstream #313);
-  v2 workarounds in steps.json M0 findings. Device-session budget 2/2 consumed; any later
-  device step requires asking the user.
-- Host: 7.7 GiB RAM box - cap builds (`taskset -c 0,1`), scratch on /home, never /tmp
-  (tmpfs is RAM and died with the reboot).
+  device-session budget 2/2 consumed; host 7.7 GiB RAM - `taskset -c 0,1`, scratch on /home.
 
 ## What changed
 
-- 0.2: `LoadResolution.resolve` + `LoadContext` + `LoadResolutionError`; LoadResolutionTests 11.
-- 0.3: `AdjustmentSettings` / `TrainingDayRecord` / `AdjustmentRules`; AdjustmentRuleTests 11.
-- 0.4: Plan model, LoadBasis Codable, `PlanCodec` + `PlanSerializationError`;
-  SerializationTests 6; shared `TestPlans` fixture.
-- 0.5: `PlanValidator` + `PlanValidationIssue` (`SetLocation` / `DayLocation`);
-  ValidationTests 6.
-- steps.json: 0.2-0.5 pass true with command+output results; tier-1 measurements on the
-  four components. Nothing weakened.
+- 0.2-0.5 (PR #16, merged 42ed5e9): LoadResolution + 11 tests; AdjustmentSettings/
+  AdjustmentRules + 11; Plan model + PlanCodec + 6; PlanValidator + 6; steps.json results
+  and tier-1 measurements. Nothing weakened.
+- This session: rule-6 wording fix (AGENTS.md, SPEC.md); `reference/Krafttraining.xlsx`
+  landed sanitized - 237 Log cells cleared, 137->107 strings, personal-data token scan
+  clean; sanitizer/verifier in ~/Documents/Programming/xlsx-scratch, kept out of the repo.
 
 ## Next step
 
-- Every step in steps.json passes. Next: stage-plan the next component - candidates are
-  persistence-migrations (GRDB, bounded) or logging-model (computable; the never-rule 3
-  snapshot-immutability test). The M1 progression-engine needs Krafttraining.xlsx first.
+- Every step in steps.json passes. Stage-plan the next component: persistence-migrations
+  (GRDB, bounded) or logging-model (computable; carries the never-rule 3 snapshot-
+  immutability test). The xlsx Plan sheet + Notes now supply the §5.x facts for
+  progression work.
 - Re-verify the M0 spike when xtool 2.0.0 stable ships (beta pin is temporary).
 
 ## Waiting for the user
 
-- Krafttraining.xlsx (or its Plan-sheet values): the progression-engine oracle is not on
-  disk; needed before M1 progression work. The full spec document (§5.x) also lives
-  outside the repo; steps.json components carry the extracted facts.
-- PR #16: merge decision once CI is green (run 51150696016).
+- Full spec document (§5.x) - still outside the repo; steps.json components carry the
+  extracted facts.
+- This session's PR (#17, xlsx + wording): merge decision once CI is green.
