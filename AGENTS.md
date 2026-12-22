@@ -62,6 +62,9 @@ shell. A never-rule that must hold against the shell gets a test in the git hook
   `--sign` 409): one home is steps.json (`live-activity-widget`, M0). SwiftData stays
   unverified, so GRDB + `ObservableObject` remain chosen. xtool.sh is a JS SPA: `webfetch`
   returns empty; use websearch or the raw DocC sources in github.com/xtool-org/xtool.
+  Widget builds need xtool 2.0.0-beta.5 (extracted AppImage at ~/xtool-work); 1.26.0
+  stable dead-strips widget appexes (upstream xtool-org/xtool#313). Full story and the
+  swiftly/LD_LIBRARY_PATH workarounds: steps.json M0 findings.
 - Dev host is Fedora 45 + swiftly Swift 6.4.4 (Fedora not officially supported). Two
   setup steps the pre-commit hook (`swift build`) depends on:
   `sudo dnf install -y libxml2_2.13` (toolchain binary needs `libxml2.so.2`; Fedora 45
@@ -71,6 +74,9 @@ shell. A never-rule that must hold against the shell gets a test in the git hook
   Revert with `sudo alternatives --auto ld`. CI runs on a pinned `ubuntu-24.04` runner; keep
   the CI command plain and do **not** switch CI to `ubuntu-latest` (why the pin: the comment
   in `.github/workflows/ci.yml`).
+- Host has 7.7 GiB RAM: unbounded `swift build` froze the machine twice (2026-12-22).
+  Cap builds/runs with `taskset -c 0,1`; keep scratch dirs on disk (`/home/...`), never
+  `/tmp` — tmpfs is RAM and is wiped on reboot.
 - The OpenCode iPad app fetches slash commands when it connects and ignores `command.updated`
   events: after adding or editing `.opencode/commands/`, quit and reopen the app — a server-side
   `opencode reload` does not refresh a running app session (seen on v2.6.6).
