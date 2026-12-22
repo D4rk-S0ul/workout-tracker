@@ -12,8 +12,8 @@ Last session: 2026-12-22.
   PolyForm Noncommercial 1.0.0. steps.json: step 0.1 pass (tier 1); 0.2–0.5 and M0 still
   `pass: false`.
 - Harness: `/session-start` and `/session-end` work as OpenCode slash commands via
-  `.opencode/commands/` shims that load the `.claude/skills/` routines (PR #5, CI `check`
-  green, run 51026800311, awaiting the user's merge decision). OpenCode skills are **not**
+  `.opencode/commands/` shims that load the `.claude/skills/` routines (PR #5, merged
+  2026-12-22 after CI green). OpenCode skills are **not**
   slash commands there; the iPad app fetches the command list at connect time — quit and
   reopen the app after command changes (AGENTS.md → Pitfalls).
 - Toolchain on the dev host: Swift 6.4.4 (swiftly, Fedora 45) and **xtool 1.26.0, installed
@@ -39,7 +39,6 @@ Last session: 2026-12-22.
 
 ## Waiting for the user
 
-- Merge PR #5? `check` green (run 51026800311); docs/commands-only change.
 - M0's Apple-ID auth question (an earlier 503 at `gsa.apple.com`) — the xtool build will
   show whether it still blocks signing.
 - Proposal, undecided: a consistency check (audit or hook) that every `.claude/skills/`
