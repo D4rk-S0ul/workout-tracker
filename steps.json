@@ -80,7 +80,9 @@
       "reference": "ActivityKit docs; xtool `[Guessing]` for extension support.",
       "cheapestWayToReference": "M0 spike: build an `.ipa` and start a Live Activity on device.",
       "proxyUntilThen": "Compiles + notification scheduled (tier 3 until device-tested).",
-      "measurements": []
+      "measurements": [
+        "2026-12-22, tier 1, source: `xtool dev build --ipa` (M0 spike, ~/Documents/Programming/m0spike): xtool 1.26.0 + iOS 27.3 SDK embeds a WidgetKit extension via xtool.yml `extensions:` (appex + widgetkit-extension plist); app `infoPath` injects NSSupportsLiveActivities; @Observable compiles. API findings: Text(timerInterval:countsDown:) takes ClosedRange<Date>; Activity.request(attributes:content:) is sync throws (contentState: deprecated); UNUserNotificationCenter.requestAuthorization is async-throws-only. Unsigned .ipa builds without a device; --sign 409s until a device is registered with the team. Live Activity start on device: still tier 3."
+      ]
     },
     {
       "id": "in-app-timer",
@@ -195,7 +197,7 @@
       "spike": true,
       "killLine": "If xtool cannot build an `.ipa` or start a Live Activity on a free Apple ID within two sessions, the widget/Live Activity requirement is re-scoped (decision recorded in docs/adr/).",
       "pass": false,
-      "result": null,
+      "result": "Partial (spike session 1/2, 2026-12-22): clause 1 met — `xtool dev build --ipa` exits 0 (spike at ~/Documents/Programming/m0spike; log in its evidence/m0spike-build-5.log); unsigned .ipa 5.0 MB embeds m0spikeWidget.appex (com.apple.widgetkit-extension) with NSSupportsLiveActivities=true, verified via unzip+plistlib. Clause 5 met — @Observable macro feature compiles (Swift 6 mode, iOS 27.3 SDK); no fallback needed. Clauses 2–4 (Live Activity start, UNTimeIntervalNotificationTrigger scheduled, GRDB read/write) compile but are device-unverified; `--sign` exits 1 with Apple 409 'no current IOS devices on this team matching the provided device IDs' (evidence/m0spike-build-6-sign.log). Device session pending; kill line: this consumes session 2 of 2.",
       "weakened": []
     }
   ]

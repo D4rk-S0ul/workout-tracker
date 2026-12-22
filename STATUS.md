@@ -7,40 +7,39 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- Setup live on the public repo; CI is a real gate (green baseline run 49892172681); branch
-  protection on `main` — green PR with `check` required, enforced for admins. License:
-  PolyForm Noncommercial 1.0.0. steps.json: step 0.1 pass (tier 1); 0.2–0.5 and M0 still
-  `pass: false`.
-- Harness: `/session-start` and `/session-end` work as OpenCode slash commands via
-  `.opencode/commands/` shims that load the `.claude/skills/` routines (PR #5, merged
-  2026-12-22 after CI green). OpenCode skills are **not**
-  slash commands there; the iPad app fetches the command list at connect time — quit and
-  reopen the app after command changes (AGENTS.md → Pitfalls).
-- Toolchain on the dev host: Swift 6.4.4 (swiftly, Fedora 45) and **xtool 1.26.0, installed
-  2026-12-22** (`/usr/local/bin/xtool`). The AGENTS.md note "Swift and xtool are not
-  installed on this host" is stale — replace it with measured results when M0 runs.
+- M0 spike, session 1 of the 2-session kill line: `xtool dev build --ipa` exits 0 on the
+  dev host — unsigned 5.0 MB .ipa with embedded WidgetKit extension (`m0spikeWidget.appex`,
+  widgetkit-extension plist), `NSSupportsLiveActivities` injected via app `infoPath`,
+  `@Observable` macro compiles (Swift 6 mode, iOS 27.3 SDK). steps.json: 0.1 pass; M0
+  `pass: false` with clause-by-clause result; 0.2–0.5 still `pass: false`.
+- Signed builds 409 ("no current IOS devices on this team") until a device is registered —
+  auth itself works (`xtool auth status`: logged in, token to 2027-12-21).
+- CI green on main (run 51030357704, PR #6); main == origin; no releases, no tags.
+- Spike project lives outside the repo: `~/Documents/Programming/m0spike` (evidence/ holds
+  the build logs and the unsigned .ipa).
 
 ## What changed
 
-- Fixed `/session-start` missing in OpenCode (it had cost several sessions): added the
-  project command shims and the AGENTS.md pitfall; verified tier 1 via `/api/command` at
-  this location and in the app after a restart. The global shim that leaked `session-end`
-  into every project was removed from the dev machine (outside this repo).
+- M0 build increment done: `xtool new` → GRDB + Live Activity widget extension +
+  `UNTimeIntervalNotificationTrigger` + `@Observable` model; five builds to exit 0 (API
+  findings recorded under the live-activity-widget measurement). AGENTS.md toolchain note,
+  ipa command line and widget-extension pitfall replaced with measured facts.
 
 ## Next step
 
-- xtool first-app tutorial (https://xtool.sh/tutorials/xtool/first-app — the page returned
-  empty to the fetcher on 2026-12-22; drive from `xtool --help` and retry the page), as the
-  lead-in to step M0: verify `xtool dev build --ipa` exits 0 (criterion as written; kill
-  line: two sessions), then update the stale AGENTS.md toolchain note with what was measured.
+- M0 device session (needs the user + the phone; consumes kill-line session 2): connect the
+  phone via USB (start `usbmuxd`; `xtool dev run` registers it) or try SideStore with the
+  unsigned .ipa — then verify Live Activity start, notification firing and the GRDB
+  read/write, and flip M0 `pass` only if the criterion as written is met. If the Live
+  Activity cannot start, record the re-scope decision in docs/adr/ per the kill line.
 - After that, step 0.2: load resolver (`percentOfReference` / `percentOfTotalLoad` /
   `bodyweight` → kg, Brzycki + 0.5 kg rounding); extend `LoadResolutionTests`, then
   `swift test --filter LoadResolutionTests`.
 
 ## Waiting for the user
 
-- M0's Apple-ID auth question (an earlier 503 at `gsa.apple.com`) — the xtool build will
-  show whether it still blocks signing.
+- Phone access for M0's device clauses (USB or SideStore) — everything else is done.
 - Proposal, undecided: a consistency check (audit or hook) that every `.claude/skills/`
-  routine has a matching `.opencode/commands/` shim, so this class of gap cannot recur
-  silently.
+  routine has a matching `.opencode/commands/` shim.
+- Outside review is due (never done; 7+ commits, 2 active weeks): `/not-vibing:review`
+  before the next number-driven decision.
