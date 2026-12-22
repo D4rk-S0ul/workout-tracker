@@ -22,8 +22,11 @@ German-ready strings.
 
 ## How we work
 
-- One step per session. The criterion is written in `steps.json` before any result; a
-  weakened criterion is recorded under `weakened` with date and reason, never edited away.
+- One step per session; a session may batch several steps only when every one of them is
+  Linux-computable (tier-1/2 evidence without a device or the user's eyes) — observed or
+  device steps stay one per session. Each step's criterion is written in `steps.json`
+  before any result and each step gets its own commit; a weakened criterion is recorded
+  under `weakened` with date and reason, never edited away.
 - Every claim names evidence and tier (definitions: steps.json `about`); tier 3 may
   describe, never decide.
 - Report checks as command + output, not "tests pass".
