@@ -7,8 +7,8 @@ Last session: 2026-12-22.
 
 ## Where we stand
 
-- All 7 findings of the first outside review are settled: F1/F2/F7 by PR #10; F3–F6 this
-  session on branch `review-f3-f6` (PR #12).
+- All 7 findings of the first outside review are settled: F1/F2/F7 by PR #10; F3–F6 by
+  PR #12 (main `93e6206`), merged 2026-12-22 with CI green (run 51049880232).
 - F3: CI runs the boundary check (`text-check-all.mjs` now calls `checkBoundaries`) and a
   secret scan (`tools/not-vibing/secret-scan.mjs`, new). Probed before the fix: a planted
   `import CloudKit` passed the CI text check with exit 0; after, it exits 1, as does a
