@@ -247,8 +247,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionOracleTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionOracleTests` -> Executed 9 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Test-only `ProgressionOracle` hardcodes all 42 Plan-sheet rows (tags 1–42, weeks 1–14, blocks, weekdays, pull-up/bench %1RM/sets/reps/rest/explosive and finger grip/protocol/sets/hangs/duration/%7s-Max/rest). `SheetWorkbookReader` independently unzips/parses the xlsx XML without any progression-engine code; every literal cell matches the fixture, vertical merged rest cells (K/R) are expanded, horizontal V:AC merges do not leak, 230 formula-derived cells (H/O/AA/AB/AD/AE + test-row J/Q) and all 34 `?` cells are recorded unresolved, and the comparator fails on removed or changed cells (tested on G4) plus a missing workbook path.",
       "weakened": []
     },
     {
@@ -260,8 +260,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionRulesTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionRulesTests` -> Executed 7 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `ProgressionEngine.standard` generates every Hypertrophie row (weeks 1–4: 4 sets × 12/10/8/6 reps at 65/70/75/80% 1RM, 180 s rest) and Maximalkraft row (weeks 6–9: Di 4×6, Do/Fr 4×4, So 3×2 starting at 80/85/91.25% with +1.5 pp/week per lane, 180 s rest) for Klimmzug and Bankdrücken, matching all 24 oracle rows. Unknown block/week/day and unknown plan week throw typed `ProgressionError`s. A test-only `LinearBlockSpec` with 3 weeks, +2.5 pp/week, −1 rep/week and custom lanes generates its own values and refuses week 4 — the rules are not a copied 42-row table.",
       "weakened": []
     },
     {
@@ -273,8 +273,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionPhasesTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionPhasesTests` -> Executed 7 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Standard engine now generates all 14 weeks: Taper weeks 5/10/14 match all 9 oracle rows with 3 min working rest (week 5 Di 76% 2×5, Do/Fr 80% 2×3; week 10 Di 87.5% 2×2, Do/Fr 92.5% 2×1; week 14 Di 85% 2×2, Do/Fr 80% 2×1), test days tags 15/30/42 are flagged isTestDay with unanswered percent/sets/reps left nil and a 3–5 min rest range, and Kontrast weeks 11–13 match all 9 oracle rows (Klimmzug 87.5% 3×3, Bankdrücken 80% 3×4; rest encoded as 240 s to explosive / 180 s to next complex / 3 complexes; Power Slaps ×4 (2 je Hand) Tue/Thu/Fri, Expl. Klimmzug ×4 Sun, Plyo-Liegestütz ×4 every day). Unknown phase/block, week and day throw typed ProgressionError cases.",
       "weakened": []
     },
     {
@@ -286,8 +286,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter FingerProtocolTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter FingerProtocolTests` -> Executed 6 tests, with 0 failures (2026-12-22, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Finger prescriptions now match the oracle for all 42 Plan-sheet rows: linear weeks 1–4/6–9 have Max Hang 6×1×7 s at 85/87.5/90/92.5% of 7s-Max on Di/So (2 min rest, resetting at week 6) and intermittent 2 sets to 12 hangs × 10 s on/6 s off at 80/80/82.5/82.5% on Do/Fr (4 min rest) with absolute-week grip alternation H→O/O→H (week 6 starts O→H); Taper week 5 intermittent 1×6×10 s at 80% (Half Di, Open Do/Fr, rest dash), week 10 Max Hang 3×1×5 s at 80% (Half Di, Open Do/Fr), week 14 Max Hang 3×1×5 s at 80% Open Di only with Do/Fr explicitly protocol-free; Kontrast Sundays Max Hang 3×1×5 s at 90% with 2 min rest (Half/Open/Half weeks 11–13) and Di/Do/Fr Campus/Power Slaps embedded contrast with no separate fingerboard values; test days H+O 7s-Max-Test with unresolved sets/hangs/percent and 3 min rest. Missing schedule entries and invalid protocols (zero sets, missing/out-of-range percentage, short per-week schedule) throw typed ProgressionError cases instead of emitting; explicit `.none` remains a valid absence. Full `swift test` ran 70 tests with 0 failures.",
       "weakened": []
     },
     {
