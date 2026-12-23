@@ -312,8 +312,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter ProgressionAdjustmentTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter ProgressionAdjustmentTests` -> Executed 8 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `ProgressionLoadResolver.resolveAdjustedLift` composes `AdjustmentRules.adjustedPercent` before kg resolution: two consecutive missed training days lower 80% to 75% (week 6 Tag-15 refs: Bankdrücken 88.0→82.5 kg, Klimmzug 28.0→21.5 kg); adjustment happens before rounding (week 6 So Bankdrücken 100.5→95.0 kg, Klimmzug 42.5→36.0 kg); four misses stay at one −5 pp reduction (non-cumulative); per-lift independent; with the rule off base kg is unchanged for all global/per-plan gating combinations (active only global AND per plan); a test day resets to base and can retrigger; configurable reduction/trigger compose; empty history throws. Full `swift test` ran 83 tests with 0 failures.",
       "weakened": []
     }
   ]
