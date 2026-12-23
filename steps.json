@@ -315,6 +315,71 @@
       "pass": true,
       "result": "`swift test --filter ProgressionAdjustmentTests` -> Executed 8 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `ProgressionLoadResolver.resolveAdjustedLift` composes `AdjustmentRules.adjustedPercent` before kg resolution: two consecutive missed training days lower 80% to 75% (week 6 Tag-15 refs: Bankdrücken 88.0→82.5 kg, Klimmzug 28.0→21.5 kg); adjustment happens before rounding (week 6 So Bankdrücken 100.5→95.0 kg, Klimmzug 42.5→36.0 kg); four misses stay at one −5 pp reduction (non-cumulative); per-lift independent; with the rule off base kg is unchanged for all global/per-plan gating combinations (active only global AND per plan); a test day resets to base and can retrigger; configurable reduction/trigger compose; empty history throws. Full `swift test` ran 83 tests with 0 failures.",
       "weakened": []
+    },
+    {
+      "id": "2.1",
+      "component": "persistence-migrations",
+      "title": "Stage 0: GRDB store test target runs inside the pinned CI budget",
+      "criterion": "`swift test --filter StoreBudgetTests` passes in the pinned `ubuntu-24.04` CI job: the new `WorkoutStoreTests` target opens a temporary on-disk GRDB database, runs the store migrations, and writes and reads one row; the CI `check` job wall time (GitHub `startedAt`→`completedAt`) is ≤ 5 minutes, the existing 15-minute workflow timeout stays as the outer safety net, and the result records the measured CI job time from the run log (baseline on `d8180fb`: 87 s, id `51283572462`); this criterion is judged only from CI, never from the laptop.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "bounded", "tier": 1, "command": "CI check job (swift test --filter StoreBudgetTests; gh run view <run-id> --json jobs)" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "2.2",
+      "component": "persistence-migrations",
+      "title": "Stage 1: schema v1 and the versioned migration runner",
+      "criterion": "`swift test --filter StoreMigrationTests` passes: a fresh database migrates to schema v1 in registration order, `grdb_migrations` records each migration once, re-running `runMigrations()` is a no-op, and v1 creates the `plans` and `session_logs` tables with UUID primary keys, non-null `schema_version`, and non-null JSON payload columns; no `eraseDatabaseOnSchemaChange`.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter StoreMigrationTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "2.3",
+      "component": "persistence-migrations",
+      "title": "Stage 2: plan repository round-trips through GRDB",
+      "criterion": "`swift test --filter PlanRepositoryTests` passes: a `PlanRepository` protocol with a GRDB implementation saves, fetches by id, lists, and deletes plans; `TestPlans.valid()` and a generated 14-week plan reload equal with id and schema version intact; a missing id returns `nil`; malformed or unsupported-schema payloads throw a typed error instead of decoding silently.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter PlanRepositoryTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "2.4",
+      "component": "persistence-migrations",
+      "title": "Stage 3: session logs persist exactly and survive plan edits/deletion",
+      "criterion": "`swift test --filter SessionLogStoreTests` passes: saving and reloading a `SessionLog` with hand-computed snapshot targets is value-identical and byte-identical; editing or deleting the plan in the store leaves the stored log unchanged; deleting a plan does not delete its logs.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter SessionLogStoreTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
+    },
+    {
+      "id": "2.5",
+      "component": "persistence-migrations",
+      "title": "Stage 4: a schema change preserves existing logs",
+      "criterion": "`swift test --filter MigrationLogSafetyTests` passes: on a v1 database populated with plans and `SessionLog`s, applying a test-only v2 migration that changes the session-log table shape (including a table rebuild, not merely adding a nullable column) leaves every log equal by value and encoded payload and keeps every plan row; re-running v2 is a no-op; a deliberately failing v2 migration leaves the database at v1 with all logs intact (transactional rollback). The v1 migration is not edited.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter MigrationLogSafetyTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
     }
   ]
 }
