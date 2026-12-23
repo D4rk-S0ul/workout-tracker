@@ -364,8 +364,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter SessionLogStoreTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter SessionLogStoreTests` -> Executed 3 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `GRDBSessionLogRepository` round-trips a hand-computed `SessionLog.start` snapshot (Back Squat 72.5% × 140 = 101.5 kg, 8 reps, 180 s rest) value-identically and byte-identically: stored payload equals sorted-keys JSON encoding and reloaded encode matches. After a plan edit (Back Squat reference 140→160, reps 8→5, deleted week 2) stored raw log payload and reloaded log are unchanged; deleting the plan leaves the log intact; list/delete/missing-id pass. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
       "weakened": []
     },
     {
