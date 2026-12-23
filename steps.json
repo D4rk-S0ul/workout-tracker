@@ -61,7 +61,14 @@
       "reference": "GRDB.swift docs + spec §7.3.",
       "cheapestWayToReference": "GRDB test on Linux + migration test.",
       "proxyUntilThen": "In-memory repository stub (tier 3).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-23",
+          "tier": 1,
+          "source": "swift test --filter StoreMigrationTests/PlanRepositoryTests/SessionLogStoreTests/MigrationLogSafetyTests + CI check job run 51287169354 (ubuntu-24.04)",
+          "outcome": "GRDB 7.12.1 store: schema v1 + versioned migrations, plan repository round-trip, SessionLog snapshot exact round-trip and isolation from plan edits/deletion, v2 table rebuild preserves payload bytes and failing migration rolls back; CI check job 75 s ≤ 5 min with 95 tests, 0 failures"
+        }
+      ]
     },
     {
       "id": "logging-model",
@@ -325,8 +332,8 @@
       "evidence": { "kind": "bounded", "tier": 1, "command": "CI check job (swift test --filter StoreBudgetTests; gh run view <run-id> --json jobs)" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": "Local `swift test --filter StoreBudgetTests` -> Executed 1 test, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Added the `WorkoutStoreTests` target and a temporary on-disk GRDB smoke test. Finding: GRDB 6.29.3 fails to link on Linux (`undefined reference to sqlite3_snapshot_open/get/free/cmp`) because system SQLite is built without SQLITE_ENABLE_SNAPSHOT; Package.swift now requires GRDB 7.x (resolved 7.12.1), which disables WAL snapshots on Linux (`SQLITE_DISABLE_SNAPSHOT`). Criterion is CI-only, so pass waits for the pinned `ubuntu-24.04` job wall time (≤ 5 min).",
+      "pass": true,
+      "result": "Pinned `ubuntu-24.04` CI check job run 51287169354 (PR #22, 2026-12-23): success; job started 08:30:35Z, completed 08:31:50Z = 75 s (1m15s), within the 5-minute budget. CI log shows `StoreBudgetTests.testStoreOpensOnDiskDatabaseRunsMigrationsAndRoundTripsARow` passed and `Executed 95 tests, with 0 failures`. Local `swift test --filter StoreBudgetTests` -> Executed 1 test, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Finding: GRDB 6.29.3 fails to link on Linux (`undefined reference to sqlite3_snapshot_open/get/free/cmp`) because system SQLite is built without SQLITE_ENABLE_SNAPSHOT; Package.swift now requires GRDB 7.x (resolved 7.12.1), which disables WAL snapshots on Linux (`SQLITE_DISABLE_SNAPSHOT`).",
       "weakened": []
     },
     {

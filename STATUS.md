@@ -7,40 +7,39 @@ Last session: 2026-12-23.
 
 ## Where we stand
 
-- All staged steps in `steps.json` now pass (tier 1): 0.1–0.6, M0, and progression-engine
-  1.1–1.6. Full `swift test` runs 83 tests with 0 failures.
-- Steps 1.5 and 1.6 landed on `progression-engine-1.5-1.6` (`1a71f0d`, `b3fa215`).
-- Progression engine generates the 14-week/42-day schedule from rules; the new load layer
-  resolves working kg per Plan-sheet formulas, Notes `Referenzwerte` mapping (Start weeks
-  1–5, Tag 15 weeks 6–10, Tag 30 weeks 11–14), and 0.5 kg rounding:
-  - Klimmzug: % × total-load 1RM − reference-day bodyweight.
-  - Bankdrücken: % × 1RM.
-  - Finger: % × (reference-day bodyweight + 7s-Max added) − bodyweight, per grip.
-- Missing lift/finger references, unresolved `?` and test-day loads throw typed errors.
-  `ProgressionPlanBuilder` emits a validated 14-week `Plan` (absolute kg working sets,
-  flagged test days without guessed sets) that round-trips through `PlanCodec` with schema
-  version 1.
-- `ProgressionLoadResolver.resolveAdjustedLift` composes the existing adjustment rule
-  before kg resolution: 2 consecutive missed training days lower the generated percent by
-  5 pp (non-cumulative, test-day reset, active only global AND per-plan), matching
-  hand-computed sheet values.
+- All staged steps in `steps.json` now pass (tier 1): 0.1–0.6, M0, progression-engine
+  1.1–1.6, and persistence-migrations 2.1–2.5. Full `swift test` runs 95 tests with
+  0 failures (WorkoutCoreTests 83, WorkoutStoreTests 12).
+- Persistence (`WorkoutStore`) uses GRDB 7.12.1: GRDB 6.29.3 failed to link on Linux
+  (`sqlite3_snapshot_*` absent from system SQLite without `SQLITE_ENABLE_SNAPSHOT`);
+  GRDB 7 defines `SQLITE_DISABLE_SNAPSHOT` on Linux.
+- Schema v1 has `plans` and `session_logs`, keyed by UUID with `schema_version` and JSON
+  `payload`. The versioned migration runner records each migration once and re-runs as a
+  no-op.
+- `GRDBPlanRepository` and `GRDBSessionLogRepository` sit behind protocols. Logs persist
+  value- and byte-identically, stay unchanged when plans are edited or deleted, and a
+  test-only v2 table rebuild preserves them; a failing v2 migration rolls back to v1.
+- CI check job 51287169354 on pinned `ubuntu-24.04` was green in 75 s (≤ 5 min budget).
 - Toolchain unchanged: xtool 2.0.0-beta.5 pin, device budget 2/2 consumed, host 7.7 GiB
   (`taskset -c 0,1`, scratch on /home).
 
 ## What changed
 
-- Step 1.5 (`1a71f0d`): `ProgressionLoads.swift`, `ProgressionReferenceFixture.swift`,
-  `ProgressionIntegrationTests.swift`; `steps.json` 1.5 pass.
-- Step 1.6 (`b3fa215`): `ProgressionAdjustedLoads.swift`, `ProgressionAdjustmentTests.swift`;
-  `steps.json` 1.6 pass.
-- No criteria weakened, no new measurements, no ADR.
+- Step 2.1 (`29a4f76`): `WorkoutStoreTests` target, `StoreBudgetTests`, GRDB requirement
+  7.x (resolved 7.12.1; `Package.resolved` is gitignored).
+- Step 2.2 (`982072a`): `WorkoutStore.swift` schema v1 migration runner; `StoreMigrationTests`.
+- Step 2.3 (`6a2cd4a`): `PlanRepository.swift`; `PlanRepositoryTests`.
+- Step 2.4 (`f3a8961`): `SessionLogRepository.swift`; `SessionLogStoreTests`.
+- Step 2.5 (`55774f6`): `MigrationLogSafetyTests`.
+- No criteria weakened, no new ADR.
 
 ## Next step
 
 - `steps.json` has no pending steps left. After this PR merges, stage the next component
-  (`/not-vibing:stage`) — remaining open components include persistence-migrations,
-  timer-timestamps, in-app-timer, sharing-backup, app-shell, localization.
+  (`/not-vibing:stage`) — remaining open components include timer-timestamps,
+  in-app-timer, sharing-backup, app-shell, localization.
 
 ## Waiting for the user
 
-- Review/merge the draft PR for `progression-engine-1.5-1.6` once CI is green.
+- Review/merge the draft PR for `stage-persistence-migrations` once CI on the final head
+  is green.
