@@ -377,8 +377,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter MigrationLogSafetyTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter MigrationLogSafetyTests` -> Executed 2 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). With a v1 database holding a plan and SessionLog, a test-only v2 migration rebuilds `session_logs` (create new table with `migrated_flag`, copy rows, drop old, rename) while preserving the plan and log payloads byte-for-byte and values; both migration IDs are recorded, and re-running is a no-op. A failing v2 (creates `partial_marker`, deletes logs, throws) rolls back completely: `grdb_migrations` stays at v1, marker table absent, log payload/value and plan intact. v1 migration definition unchanged. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
       "weakened": []
     }
   ]
