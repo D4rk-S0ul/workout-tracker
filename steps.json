@@ -338,8 +338,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter StoreMigrationTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter StoreMigrationTests` -> Executed 2 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Versioned `StoreMigration` runner applies migrations in registration order and returns whether any ran. Schema v1 creates `plans` and `session_logs` with TEXT UUID primary key `id` (pk=1), non-null `schema_version`, and non-null `payload` BLOB columns; `grdb_migrations` records `v1_initial_schema` once; second `runMigrations()` returns false and preserves an inserted row. A two-migration test proves registration order (`v1_first`, `v2_second`). No `eraseDatabaseOnSchemaChange`. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
       "weakened": []
     },
     {
