@@ -9,7 +9,7 @@ let package = Package(
         .library(name: "WorkoutApp", targets: ["WorkoutApp"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/groue/GRDB.swift.git", from: "6.0.0"),
+        .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.0.0"),
     ],
     targets: [
         .target(name: "WorkoutCore", dependencies: []),
@@ -19,5 +19,12 @@ let package = Package(
         ),
         .target(name: "WorkoutApp", dependencies: ["WorkoutCore", "WorkoutStore"]),
         .testTarget(name: "WorkoutCoreTests", dependencies: ["WorkoutCore"]),
+        .testTarget(
+            name: "WorkoutStoreTests",
+            dependencies: [
+                "WorkoutCore", "WorkoutStore",
+                .product(name: "GRDB", package: "GRDB.swift"),
+            ]
+        ),
     ]
 )

@@ -61,7 +61,14 @@
       "reference": "GRDB.swift docs + spec §7.3.",
       "cheapestWayToReference": "GRDB test on Linux + migration test.",
       "proxyUntilThen": "In-memory repository stub (tier 3).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-23",
+          "tier": 1,
+          "source": "swift test --filter StoreMigrationTests/PlanRepositoryTests/SessionLogStoreTests/MigrationLogSafetyTests + CI check job run 51287169354 (ubuntu-24.04)",
+          "outcome": "GRDB 7.12.1 store: schema v1 + versioned migrations, plan repository round-trip, SessionLog snapshot exact round-trip and isolation from plan edits/deletion, v2 table rebuild preserves payload bytes and failing migration rolls back; CI check job 75 s ≤ 5 min with 95 tests, 0 failures"
+        }
+      ]
     },
     {
       "id": "logging-model",
@@ -314,6 +321,71 @@
       "killLine": null,
       "pass": true,
       "result": "`swift test --filter ProgressionAdjustmentTests` -> Executed 8 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `ProgressionLoadResolver.resolveAdjustedLift` composes `AdjustmentRules.adjustedPercent` before kg resolution: two consecutive missed training days lower 80% to 75% (week 6 Tag-15 refs: Bankdrücken 88.0→82.5 kg, Klimmzug 28.0→21.5 kg); adjustment happens before rounding (week 6 So Bankdrücken 100.5→95.0 kg, Klimmzug 42.5→36.0 kg); four misses stay at one −5 pp reduction (non-cumulative); per-lift independent; with the rule off base kg is unchanged for all global/per-plan gating combinations (active only global AND per plan); a test day resets to base and can retrigger; configurable reduction/trigger compose; empty history throws. Full `swift test` ran 83 tests with 0 failures.",
+      "weakened": []
+    },
+    {
+      "id": "2.1",
+      "component": "persistence-migrations",
+      "title": "Stage 0: GRDB store test target runs inside the pinned CI budget",
+      "criterion": "`swift test --filter StoreBudgetTests` passes in the pinned `ubuntu-24.04` CI job: the new `WorkoutStoreTests` target opens a temporary on-disk GRDB database, runs the store migrations, and writes and reads one row; the CI `check` job wall time (GitHub `startedAt`→`completedAt`) is ≤ 5 minutes, the existing 15-minute workflow timeout stays as the outer safety net, and the result records the measured CI job time from the run log (baseline on `d8180fb`: 87 s, id `51283572462`); this criterion is judged only from CI, never from the laptop.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "bounded", "tier": 1, "command": "CI check job (swift test --filter StoreBudgetTests; gh run view <run-id> --json jobs)" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "Pinned `ubuntu-24.04` CI check job run 51287169354 (PR #22, 2026-12-23): success; job started 08:30:35Z, completed 08:31:50Z = 75 s (1m15s), within the 5-minute budget. CI log shows `StoreBudgetTests.testStoreOpensOnDiskDatabaseRunsMigrationsAndRoundTripsARow` passed and `Executed 95 tests, with 0 failures`. Local `swift test --filter StoreBudgetTests` -> Executed 1 test, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Finding: GRDB 6.29.3 fails to link on Linux (`undefined reference to sqlite3_snapshot_open/get/free/cmp`) because system SQLite is built without SQLITE_ENABLE_SNAPSHOT; Package.swift now requires GRDB 7.x (resolved 7.12.1), which disables WAL snapshots on Linux (`SQLITE_DISABLE_SNAPSHOT`).",
+      "weakened": []
+    },
+    {
+      "id": "2.2",
+      "component": "persistence-migrations",
+      "title": "Stage 1: schema v1 and the versioned migration runner",
+      "criterion": "`swift test --filter StoreMigrationTests` passes: a fresh database migrates to schema v1 in registration order, `grdb_migrations` records each migration once, re-running `runMigrations()` is a no-op, and v1 creates the `plans` and `session_logs` tables with UUID primary keys, non-null `schema_version`, and non-null JSON payload columns; no `eraseDatabaseOnSchemaChange`.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter StoreMigrationTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter StoreMigrationTests` -> Executed 2 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Versioned `StoreMigration` runner applies migrations in registration order and returns whether any ran. Schema v1 creates `plans` and `session_logs` with TEXT UUID primary key `id` (pk=1), non-null `schema_version`, and non-null `payload` BLOB columns; `grdb_migrations` records `v1_initial_schema` once; second `runMigrations()` returns false and preserves an inserted row. A two-migration test proves registration order (`v1_first`, `v2_second`). No `eraseDatabaseOnSchemaChange`. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
+      "weakened": []
+    },
+    {
+      "id": "2.3",
+      "component": "persistence-migrations",
+      "title": "Stage 2: plan repository round-trips through GRDB",
+      "criterion": "`swift test --filter PlanRepositoryTests` passes: a `PlanRepository` protocol with a GRDB implementation saves, fetches by id, lists, and deletes plans; `TestPlans.valid()` and a generated 14-week plan reload equal with id and schema version intact; a missing id returns `nil`; malformed or unsupported-schema payloads throw a typed error instead of decoding silently.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter PlanRepositoryTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter PlanRepositoryTests` -> Executed 4 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `GRDBPlanRepository` (behind `PlanRepository` protocol) saves/upserts, fetches by UUID, lists ordered by id, deletes, and returns nil for a missing id. `TestPlans.valid()` and a generated 14-week `ProgressionPlanBuilder` plan reload value-equal with id and schema version 1; saving an edited plan updates the same id. Malformed JSON throws `WorkoutStoreError.invalidPlanPayload(id:)`; a row with schema_version 99 throws `PlanSerializationError.unsupportedSchemaVersion(found: 99, current: 1)`. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
+      "weakened": []
+    },
+    {
+      "id": "2.4",
+      "component": "persistence-migrations",
+      "title": "Stage 3: session logs persist exactly and survive plan edits/deletion",
+      "criterion": "`swift test --filter SessionLogStoreTests` passes: saving and reloading a `SessionLog` with hand-computed snapshot targets is value-identical and byte-identical; editing or deleting the plan in the store leaves the stored log unchanged; deleting a plan does not delete its logs.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter SessionLogStoreTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter SessionLogStoreTests` -> Executed 3 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `GRDBSessionLogRepository` round-trips a hand-computed `SessionLog.start` snapshot (Back Squat 72.5% × 140 = 101.5 kg, 8 reps, 180 s rest) value-identically and byte-identically: stored payload equals sorted-keys JSON encoding and reloaded encode matches. After a plan edit (Back Squat reference 140→160, reps 8→5, deleted week 2) stored raw log payload and reloaded log are unchanged; deleting the plan leaves the log intact; list/delete/missing-id pass. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
+      "weakened": []
+    },
+    {
+      "id": "2.5",
+      "component": "persistence-migrations",
+      "title": "Stage 4: a schema change preserves existing logs",
+      "criterion": "`swift test --filter MigrationLogSafetyTests` passes: on a v1 database populated with plans and `SessionLog`s, applying a test-only v2 migration that changes the session-log table shape (including a table rebuild, not merely adding a nullable column) leaves every log equal by value and encoded payload and keeps every plan row; re-running v2 is a no-op; a deliberately failing v2 migration leaves the database at v1 with all logs intact (transactional rollback). The v1 migration is not edited.",
+      "criterionWritten": "2026-12-23",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter MigrationLogSafetyTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter MigrationLogSafetyTests` -> Executed 2 tests, with 0 failures (2026-12-23, Swift 6.4.4 / Fedora 45, taskset -c 0,1). With a v1 database holding a plan and SessionLog, a test-only v2 migration rebuilds `session_logs` (create new table with `migrated_flag`, copy rows, drop old, rename) while preserving the plan and log payloads byte-for-byte and values; both migration IDs are recorded, and re-running is a no-op. A failing v2 (creates `partial_marker`, deletes logs, throws) rolls back completely: `grdb_migrations` stays at v1, marker table absent, log payload/value and plan intact. v1 migration definition unchanged. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 12 tests, 0 failures.",
       "weakened": []
     }
   ]

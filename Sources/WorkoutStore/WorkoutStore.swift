@@ -2,22 +2,78 @@ import Foundation
 import GRDB
 import WorkoutCore
 
+/// Why the store could not read stored data. The store reports that it cannot
+/// answer instead of silently returning an approximate plan or log.
+public enum WorkoutStoreError: Error, Equatable {
+  case invalidPlanPayload(id: UUID)
+  case invalidSessionLogPayload(id: UUID)
+  case unsupportedSessionLogSchemaVersion(found: Int, current: Int)
+  case invalidIdentifier(String)
+}
+
+/// One versioned schema migration. Migrations are registered in order and are
+/// never edited after they ship (spec §7.3).
+public struct StoreMigration {
+  public let id: String
+  let migrate: @Sendable (Database) throws -> Void
+
+  public init(id: String, migrate: @escaping @Sendable (Database) throws -> Void) {
+    self.id = id
+    self.migrate = migrate
+  }
+}
+
 /// Persistence layer. Repositories sit behind protocols so the GRDB/SQLite
 /// backend can be swapped, and migrations are versioned from day one so logs are
 /// never lost on a schema change (spec §7.3).
 public struct WorkoutStore {
   public let writer: DatabaseWriter
+  private let migrations: [StoreMigration]
 
   public init(writer: DatabaseWriter) {
-    self.writer = writer
+    self.init(writer: writer, migrations: WorkoutStore.schemaMigrations)
   }
 
-  /// Applies the versioned migrations in order. Empty at stage 0; later steps
-  /// register migrations here. Never rewrites an applied migration.
+  init(writer: DatabaseWriter, migrations: [StoreMigration]) {
+    self.writer = writer
+    self.migrations = migrations
+  }
+
+  /// Schema v1: plans and session logs are stored as schema-versioned JSON
+  /// payloads behind UUID identities.
+  static let schemaMigrations: [StoreMigration] = [
+    StoreMigration(id: "v1_initial_schema") { db in
+      try db.execute(sql: """
+        CREATE TABLE plans (
+          id TEXT PRIMARY KEY NOT NULL,
+          schema_version INTEGER NOT NULL,
+          payload BLOB NOT NULL
+        )
+        """)
+      try db.execute(sql: """
+        CREATE TABLE session_logs (
+          id TEXT PRIMARY KEY NOT NULL,
+          schema_version INTEGER NOT NULL,
+          payload BLOB NOT NULL
+        )
+        """)
+    }
+  ]
+
+  /// Applies the versioned migrations in order and returns whether any
+  /// migration ran. Already-applied migrations are skipped; schema changes
+  /// never erase stored data.
   @discardableResult
   public func runMigrations() throws -> Bool {
     var migrator = DatabaseMigrator()
+    for migration in migrations {
+      migrator.registerMigration(migration.id) { db in
+        try migration.migrate(db)
+      }
+    }
+    let appliedBefore = try writer.read { db in try migrator.appliedMigrations(db) }
     try migrator.migrate(writer)
-    return true
+    let appliedAfter = try writer.read { db in try migrator.appliedMigrations(db) }
+    return appliedBefore != appliedAfter
   }
 }
