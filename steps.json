@@ -100,7 +100,14 @@
       "reference": "Spec §6.4.3.",
       "cheapestWayToReference": "Pure-Swift timestamp-math unit tests on Linux with hand-computed clock samples; a simulated encode/decode relaunch proves remaining time comes from the stored end timestamp.",
       "proxyUntilThen": "Pure-Swift timer logic (tier 3).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter TimerTimestampTests (8 tests, 0 failures)",
+          "outcome": "absolute-end-timestamp RestTimerState and IntervalTimerState match a test-only hand-computed wall-clock oracle (before start, start, mid-phase, phase boundary, past end) for remaining/elapsed seconds and phase indices; encode/advance stopped clock/decode suspension-relaunch and 1 s clock stepping versus one jump match; backwards clock and zero/negative durations handled without negative remaining or crash; TimerTimestamps.swift compiles in WorkoutCore with no imports"
+        }
+      ]
     },
     {
       "id": "live-activity-widget",
@@ -175,7 +182,7 @@
       "reference": "Spec §6.1, §1, §11.",
       "cheapestWayToReference": "xtool build + device/user session with captured verdict.",
       "proxyUntilThen": "Compiles (tier 3).",
-      "constraints": "Observed truth: needs a stage-0 step putting a navigable plan shell in the user's hands with captured verdict and device evidence. No app-shell steps are staged and no tier-1/2 measurement exists; M0 consumed the 2/2 M0 device-session budget (steps.json M0), so any device attempt needs a budget decision.",
+      "constraints": "Observed truth: needs a stage-0 step putting a navigable plan shell in the user's hands with captured verdict and device evidence. No app-shell steps are staged and no tier-1/2 measurement exists; M0 consumed the 2/2 M0 device-session budget (steps.json M0), but the user granted a device budget on 2026-12-29, so an observed app-shell step can be staged with device evidence.",
       "measurements": []
     },
     {
@@ -519,8 +526,8 @@
       "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter TimerTimestampTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": "Not started: staged as the next Linux-computable component after outside review F3 (2026-12-29).",
+      "pass": true,
+      "result": "`swift test --filter TimerTimestampTests` -> Executed 8 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Test-only `TimerOracle` hand-computes wall-clock samples (before start, at start, mid-phase, phase boundary, past end) for a 180 s rest timer and a 10 s work / 6 s rest x 2 interval timer: remaining/elapsed seconds, phase index/kind and phase-remaining/elapsed match literals. `RestTimerState`/`IntervalTimerState` store absolute phase end timestamps; encoding state, advancing a `ManualTimerClock` while stopped, decoding and reading later equals the hand-computed remaining (rest 120 s at +60 s; interval 19 s total and 3 s in rest phase at +13 s). Stepping the clock in 1 s increments matches one jump for both timers; backwards clock movement clamps before start or follows absolute timestamps into an earlier phase with no negative remaining; zero/negative durations and non-positive repetitions throw typed `TimerError`. `Sources/WorkoutCore/TimerTimestamps.swift` has no imports (asserted by the tests).",
       "weakened": []
     }
   ]
