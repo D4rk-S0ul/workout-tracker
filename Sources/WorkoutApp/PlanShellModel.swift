@@ -1,7 +1,6 @@
 import Foundation
 
 #if canImport(SwiftUI)
-  import GRDB
   import WorkoutCore
   import WorkoutStore
 
@@ -21,11 +20,7 @@ import Foundation
         let support = FileManager.default.urls(
           for: .applicationSupportDirectory, in: .userDomainMask
         )[0]
-        let database = try DatabaseQueue(
-          path: support.appendingPathComponent("workouttracker.sqlite").path
-        )
-        let store = WorkoutStore(writer: database)
-        try store.runMigrations()
+        let store = try WorkoutStore.openLocalStore(in: support)
         planRepository = GRDBPlanRepository(writer: store.writer)
       } catch {
         planRepository = nil
