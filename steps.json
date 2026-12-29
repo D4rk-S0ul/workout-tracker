@@ -529,6 +529,23 @@
       "pass": true,
       "result": "`swift test --filter TimerTimestampTests` -> Executed 8 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Test-only `TimerOracle` hand-computes wall-clock samples (before start, at start, mid-phase, phase boundary, past end) for a 180 s rest timer and a 10 s work / 6 s rest x 2 interval timer: remaining/elapsed seconds, phase index/kind and phase-remaining/elapsed match literals. `RestTimerState`/`IntervalTimerState` store absolute phase end timestamps; encoding state, advancing a `ManualTimerClock` while stopped, decoding and reading later equals the hand-computed remaining (rest 120 s at +60 s; interval 19 s total and 3 s in rest phase at +13 s). Stepping the clock in 1 s increments matches one jump for both timers; backwards clock movement clamps before start or follows absolute timestamps into an earlier phase with no negative remaining; zero/negative durations and non-positive repetitions throw typed `TimerError`. `Sources/WorkoutCore/TimerTimestamps.swift` has no imports (asserted by the tests).",
       "weakened": []
+    },
+    {
+      "id": "5.1",
+      "component": "app-shell",
+      "title": "Stage 0: navigable plan shell on the user's device with captured verdict",
+      "criterion": "User completes a device session on their phone: opens the app, navigates from the plan list into a plan, and a verdict (kept/changed/dropped/finished) is recorded in steps.json under the app-shell component with the session date; evidence tier 1 (the user's hands-on verdict is the observed truth itself); screenshots/logs captured alongside count as tier 2.",
+      "criterionWritten": "2026-12-29",
+      "evidence": {
+        "kind": "observed",
+        "tier": 1,
+        "command": "device session on the user's phone (xtool dev run --usb or sideloaded .ipa), verdict captured in this entry's result"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
     }
   ]
 }
