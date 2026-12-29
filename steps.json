@@ -183,7 +183,14 @@
       "cheapestWayToReference": "xtool build + device/user session with captured verdict.",
       "proxyUntilThen": "Compiles (tier 3).",
       "constraints": "Observed truth: needs a stage-0 step putting a navigable plan shell in the user's hands with captured verdict and device evidence. No app-shell steps are staged and no tier-1/2 measurement exists; M0 consumed the 2/2 M0 device-session budget (steps.json M0), but the user granted a device budget on 2026-12-29, so an observed app-shell step can be staged with device evidence.",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "device session on user's iPhone (xtool dev run --usb, RC=0, install+verify 100%; verdict in step 5.1)",
+          "outcome": "Stage-0 shell opened, plan created and navigated list -> plan detail; verdict CHANGED. Stage-1 input: bottom tab bar, empty-state add button, fix title gap, native plan-name sheet, single active plan vs plans list, Today and edit-plan screens, plan layout scaling for more days/exercises."
+        }
+      ]
     },
     {
       "id": "localization",
@@ -293,7 +300,8 @@
         "xtool --sign exits 1 with Apple 409 'no current IOS devices on this team matching the provided device IDs' until the device is registered; registration is USB-only and happens via xtool dev run --usb (first device run 2026-12-22, team XTL-36B8YGZDSS, bundle com.example.m0spike).",
         "Host constraint (Fedora dev box, 7.7 GiB RAM): unbounded swift builds froze the machine twice on 2026-12-22. Cap builds with taskset -c 0,1 and keep scratch dirs on disk (/home), never /tmp (tmpfs is RAM and is wiped on reboot).",
         "Spike-code fix 2026-12-22: notification requests must be added only after requestAuthorization resolves; the first attempt added before the prompt resolved and the trigger never fired. Spike ContentView now authorizes -> adds -> logs the add result.",
-        "Notification sound: the spike never sets content.sound, so delivered banners are silent by design; clause 3 (fired+delivered) is unaffected. If a later step needs sound, set content.sound = .default and re-probe on device."
+        "Notification sound: the spike never sets content.sound, so delivered banners are silent by design; clause 3 (fired+delivered) is unaffected. If a later step needs sound, set content.sound = .default and re-probe on device.",
+        "Provisioning facts (2026-12-29): SideStore anisette relays ani.sidestore.io/.app/.zip and new.ani.sidestore.io all returned 502; mac-ani.jkcoxson.com and ani.jkcoxson.com returned 200 but omitted X-Apple-I-MD-M (DecodingError keyNotFound in provisioning). ani3.stikstore.app returned the full header set; pin it with XTL_OMNISETTE_URL=https://ani3.stikstore.app (beta.5 reads that env var, no binary patch needed; patch kept in ~/xtool-work/xtool-beta5.orig was reverted). Free-account device registration expires after 7 days (M0 registered 2026-12-22, so ds devices list was empty on 2026-12-29); xtool dev run --usb re-registers the device, and the first provisioning run after registration can return 409 'no current IOS devices on this team matching the provided device IDs' as a propagation delay — a retry cleared it (RC=0, install+verify 100%)."
       ]
     },
     {
@@ -543,8 +551,8 @@
       },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "Passed (device session 2026-12-29, user's iPhone, tier 1). Installed with xtool dev run --usb (RC=0, install+verify 100%). First launch surfaced 'SQLite error 14: unable to open database file' because a fresh iOS install has no Application Support directory; fixed in d0633fc via WorkoutStore.openLocalStore(in:filename:) after a probe test failed with the same error (StoreMigrationTests.testOpenLocalStoreCreatesMissingDirectoryOnFreshInstall), then reinstalled (RC=0). User opened the app, created a plan, navigated list -> plan detail, and returned the verdict CHANGED with stage-1 input: (1) add a bottom tab/app bar for the screens like the App Store and other iOS apps; (2) add an 'add plan' button below the 'No plans yet' empty state instead of relying only on the top +; (3) the gap above the 'Plans' title (probably the + toolbar row) looks wrong if no other top buttons are planned; (4) the 'New plan' name-entry sheet looks non-native/dated; (5) reconsider whether a plans page is needed at all — likely a single active plan plus current-plan logs and archived logs; (6) need a Today screen and a screen for editing the plan; (7) plan display design is uncertain and may not scale to more days or exercises. Tier 2 alongside: device-run logs /tmp/opencode/xtool-dev-run-5.1-*.log (build, anisette retries, final RC=0 install/verify).",
       "weakened": []
     }
   ]
