@@ -554,6 +554,23 @@
       "pass": true,
       "result": "Passed (device session 2026-12-29, user's iPhone, tier 1). Installed with xtool dev run --usb (RC=0, install+verify 100%). First launch surfaced 'SQLite error 14: unable to open database file' because a fresh iOS install has no Application Support directory; fixed in d0633fc via WorkoutStore.openLocalStore(in:filename:) after a probe test failed with the same error (StoreMigrationTests.testOpenLocalStoreCreatesMissingDirectoryOnFreshInstall), then reinstalled (RC=0). User opened the app, created a plan, navigated list -> plan detail, and returned the verdict CHANGED with stage-1 input: (1) add a bottom tab/app bar for the screens like the App Store and other iOS apps; (2) add an 'add plan' button below the 'No plans yet' empty state instead of relying only on the top +; (3) the gap above the 'Plans' title (probably the + toolbar row) looks wrong if no other top buttons are planned; (4) the 'New plan' name-entry sheet looks non-native/dated; (5) reconsider whether a plans page is needed at all — likely a single active plan plus current-plan logs and archived logs; (6) need a Today screen and a screen for editing the plan; (7) plan display design is uncertain and may not scale to more days or exercises. Tier 2 alongside: device-run logs /tmp/opencode/xtool-dev-run-5.1-*.log (build, anisette retries, final RC=0 install/verify).",
       "weakened": []
+    },
+    {
+      "id": "5.2",
+      "component": "app-shell",
+      "title": "Stage 1: approved native three-tab shell (Today, Log, Plan, Settings, Current Session) on device with captured verdict",
+      "criterion": "User completes a device session on their phone against the approved mockups (native-shell, native-plan-phone, native-plan-ipad) and a verdict (kept/changed/dropped/finished) is recorded in steps.json under the app-shell component with the session date (tier 1); alongside, `xtool dev build --ipa` exits 0 for the same commit (tier 2 build evidence). The walkthrough covers: the app opens to a three-tab shell Today / Log / Plan with a single active plan; Today shows the active plan's block, week, day and exercise rows with sets, reps, weight (or Bodyweight) and rest in minutes, plus Start session and a gear opening full-page Settings; Settings has the global adjustment toggle and percentage reduction that persist across relaunch and a local-only storage note; Log lists the active plan's logged sessions oldest to newest with dates and archived logs behind the header archive button; Plan shows blocks as a segmented picker with a W1–W4 week strip, numbered days with no calendar dates, a day editor with one shared rep count per exercise and '+ Add Set' copying the previous set, Add Day and Add Exercise reusing the last entered values, a header archive button and '+' menu with New Plan, Add Block and Add Week, a plan-level Supersets row, and an archived-plan detail page with Make Active, Use as Base and Delete Plan; Current Session shows elapsed session time top right, a rest timer, weight/reps steppers, Complete Set and Add to Superset (session-only sheet, no Save to Plan switch); iPad shows the three-column blocks/weeks | days | editor layout with the standard iPadOS navigation bar.",
+      "criterionWritten": "2026-12-29",
+      "evidence": {
+        "kind": "observed",
+        "tier": 1,
+        "command": "device session on the user's phone (xtool dev run --usb or sideloaded .ipa), verdict captured in this entry's result; xtool dev build --ipa for tier-2 build evidence"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": null,
+      "weakened": []
     }
   ]
 }
