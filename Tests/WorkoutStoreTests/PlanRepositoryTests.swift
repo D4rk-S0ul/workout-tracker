@@ -171,7 +171,9 @@ final class PlanRepositoryTests: XCTestCase {
       )
       try db.execute(
         sql: "INSERT INTO plans (id, schema_version, payload) VALUES (?, ?, ?)",
-        arguments: [malformedID.uuidString, 1, Data("{not json".utf8)]
+        arguments: [
+          malformedID.uuidString, PlanFormat.currentSchemaVersion, Data("{not json".utf8),
+        ]
       )
     }
 

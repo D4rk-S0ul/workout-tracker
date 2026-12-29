@@ -2,7 +2,7 @@ import Foundation
 
 /// Whether and how the adjustment rule applies (spec §5.7). Never-rule: the rule is
 /// active only when on globally AND per plan; the reduction amount is user-configurable.
-public struct AdjustmentSettings: Sendable, Equatable {
+public struct AdjustmentSettings: Codable, Sendable, Equatable {
   public var isEnabledGlobally: Bool
   public var isEnabledPerPlan: Bool
   /// Percentage points subtracted once the trigger fires (default 5, user-configurable).

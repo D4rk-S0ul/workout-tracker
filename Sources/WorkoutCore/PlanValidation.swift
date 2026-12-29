@@ -31,6 +31,7 @@ public enum PlanValidationIssue: Error, Equatable {
   case missingReference(lift: String, location: SetLocation)
   case negativeLoad(location: SetLocation, basis: String)
   case emptyDay(dayName: String, location: DayLocation)
+  case invalidRange(location: PrescriptionLocation, lower: Int, upper: Int)
 }
 
 /// Validates a plan before it is stored or shared: missing reference value,
@@ -50,10 +51,34 @@ public enum PlanValidator {
           )
         }
         for (exerciseIndex, exercise) in day.exercises.enumerated() {
+          Self.appendInvalidRange(
+            exercise.setCount,
+            location: PrescriptionLocation(
+              weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+              setIndex: nil, field: .setCount
+            ),
+            to: &issues
+          )
           for (setIndex, set) in exercise.sets.enumerated() {
             let location = SetLocation(
               weekIndex: weekIndex, dayIndex: dayIndex,
               exerciseIndex: exerciseIndex, setIndex: setIndex
+            )
+            Self.appendInvalidRange(
+              set.reps,
+              location: PrescriptionLocation(
+                weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+                setIndex: setIndex, field: .reps
+              ),
+              to: &issues
+            )
+            Self.appendInvalidRange(
+              set.restSeconds,
+              location: PrescriptionLocation(
+                weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+                setIndex: setIndex, field: .restSeconds
+              ),
+              to: &issues
             )
             switch set.load {
             case .absoluteKg(let kg):
@@ -85,5 +110,16 @@ public enum PlanValidator {
       }
     }
     return issues
+  }
+
+  private static func appendInvalidRange(
+    _ prescription: IntPrescription,
+    location: PrescriptionLocation,
+    to issues: inout [PlanValidationIssue]
+  ) {
+    guard case .range(let range) = prescription, !range.isValid else { return }
+    issues.append(
+      .invalidRange(location: location, lower: range.lower, upper: range.upper)
+    )
   }
 }
