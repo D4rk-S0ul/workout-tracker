@@ -45,7 +45,9 @@ public enum SharedPlanCodec {
         found: envelope.schemaVersion, current: SharedPlanFormat.currentSchemaVersion
       )
     }
-    guard envelope.plan.schemaVersion == PlanFormat.currentSchemaVersion else {
+    // Accept every plan schema the core decodes (v1 and current), so shared files
+    // from older app versions stay readable (SPEC §6.2).
+    guard PlanFormat.isSupportedSchemaVersion(envelope.plan.schemaVersion) else {
       throw SharedPlanCodecError.unsupportedSchemaVersion(
         found: envelope.plan.schemaVersion, current: PlanFormat.currentSchemaVersion
       )

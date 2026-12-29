@@ -8,8 +8,8 @@ import XCTest
 /// Expected fields and values below are hand-written from the contract, not
 /// derived from production constants or encoders.
 final class SharingConformanceTests: XCTestCase {
-  private func temporaryFileURL() -> URL {
-    FileManager.default.temporaryDirectory
+  private func temporaryFileURL() throws -> URL {
+    try TestScratch.makeRootDirectory()
       .appendingPathComponent("shared-plan-\(UUID().uuidString).json")
   }
 
@@ -63,7 +63,7 @@ final class SharingConformanceTests: XCTestCase {
     file: StaticString = #filePath,
     line: UInt = #line
   ) throws {
-    let url = temporaryFileURL()
+    let url = try temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
     try bytes.write(to: url)
 
@@ -83,7 +83,7 @@ final class SharingConformanceTests: XCTestCase {
 
   func testSharedPlanFileRoundTripsThroughDiskAsUTF8JSONCarryingSchemaVersion() throws {
     let plan = conformancePlan()
-    let url = temporaryFileURL()
+    let url = try temporaryFileURL()
     defer { try? FileManager.default.removeItem(at: url) }
 
     try SharedPlanCodec.write(plan, to: url)
@@ -130,6 +130,81 @@ final class SharingConformanceTests: XCTestCase {
     XCTAssertEqual(decoded.name, "Hand-written shared block")
     XCTAssertEqual(decoded.references, ["Back Squat": 140])
     XCTAssertEqual(decoded.weeks, [])
+  }
+
+  func testHandWrittenV1PlanInsideSharedFileDecodesValueIdentically() throws {
+    let v1SharedPlanJSON = """
+      {
+        "schemaVersion": 1,
+        "plan": {
+          "schemaVersion": 1,
+          "name": "Legacy shared block",
+          "references": { "Back Squat": 137.5 },
+          "weeks": [
+            {
+              "number": 1,
+              "block": "hypertrophy",
+              "days": [
+                {
+                  "name": "Legacy Day",
+                  "isTestDay": false,
+                  "exercises": [
+                    {
+                      "lift": "Back Squat",
+                      "sets": [
+                        {
+                          "load": {
+                            "percentOfReference": { "lift": "Back Squat", "percent": 70 }
+                          },
+                          "reps": 8,
+                          "restSeconds": 180
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+      """
+    let decoded = try SharedPlanCodec.decode(Data(v1SharedPlanJSON.utf8))
+    XCTAssertEqual(decoded.schemaVersion, 1)
+    XCTAssertEqual(decoded.name, "Legacy shared block")
+    XCTAssertEqual(decoded.references, ["Back Squat": 137.5])
+    XCTAssertEqual(decoded.weeks.count, 1)
+    let week = try XCTUnwrap(decoded.weeks.first)
+    XCTAssertEqual(week.number, 1)
+    XCTAssertEqual(week.block, "hypertrophy")
+    let day = try XCTUnwrap(week.days.first)
+    XCTAssertEqual(day.name, "Legacy Day")
+    XCTAssertFalse(day.isTestDay)
+    let exercise = try XCTUnwrap(day.exercises.first)
+    XCTAssertEqual(exercise.lift, "Back Squat")
+    XCTAssertEqual(exercise.setCount, .fixed(1))
+    let set = try XCTUnwrap(exercise.sets.first)
+    XCTAssertEqual(set.load, .percentOfReference(lift: "Back Squat", percent: 70))
+    XCTAssertEqual(set.reps, .fixed(8))
+    XCTAssertEqual(set.restSeconds, .fixed(180))
+  }
+
+  func testUnsupportedPlanSchemaVersionInsideSharedFileIsRefused() throws {
+    let unsupported = """
+      {
+        "schemaVersion": 1,
+        "plan": {
+          "schemaVersion": 3,
+          "name": "Future block",
+          "references": {},
+          "weeks": []
+        }
+      }
+      """
+    try assertRefused(
+      Data(unsupported.utf8),
+      expected: .unsupportedSchemaVersion(found: 3, current: PlanFormat.currentSchemaVersion)
+    )
   }
 
   // MARK: - (b) strict refusal, no partial plan

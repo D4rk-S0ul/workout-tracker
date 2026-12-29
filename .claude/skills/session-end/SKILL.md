@@ -37,4 +37,6 @@ keep this short, the next session starts fresh.
    run id and the step's evidence in the question: "okay to merge?" On the yes: mark the
    draft ready (`gh pr ready <n>`) and merge (`gh pr merge <n> --squash --delete-branch`).
    Without an answer, or on a no: the pull request stays open for the next session. `main`
-   changes only through that merge — never merge with CI red, never merge unasked.
+   changes only through that merge — never merge with CI red, never merge unasked. After a
+   merge, the branch's STATUS line naming the PR is stale: record the merged state in the
+   next docs-only follow-up PR or at the next session start (session-start/audit flag it).

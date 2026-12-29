@@ -8,7 +8,8 @@ app:
 targets:
   - name: WorkoutApp
     type: app
-  # Widget/Live Activity extension — enabled once xtool app-extension support is confirmed (M0).
+  # Widget/Live Activity extension — M0 confirmed xtool 2.0.0-beta.5 widget support
+  # (steps.json M0); enable this target when the widget stage starts.
   # - name: WorkoutWidget
   #   type: app-extension
   #   bundleId: com.<username>.workouttracker.widget

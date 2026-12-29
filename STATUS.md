@@ -3,38 +3,51 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2026-12-29 (outside review; no product step).
+Last session: 2026-12-29 (outside-review F1–F9 fixes; no product step beyond F4).
 
 ## Where we stand
 
-- Steps 0.1–0.6, M0, progression-engine 1.1–1.6, persistence-migrations 2.1–2.5 and
-  sharing-backup 3.1–3.5 all pass (tier 1, 121 tests, 0 failures: WorkoutCoreTests 83,
-  WorkoutStoreTests 38). PRs #24 (sharing-backup codecs/store) and #25 are merged; working
-  tree is clean on `main` at `9bd1b6c`.
-- The sharing-backup codec/store layer is done at tier 1, but the user-facing component
-  (share/import/backup UI) is still open pending the app-shell UI and a user test.
-- Toolchain unchanged: xtool 2.0.0-beta.5 pin, device budget 2/2 consumed (M0 sessions),
-  host 7.7 GiB (`taskset -c 0,1`, scratch on /home).
+- `main` at `88dac96`; PR #24 (sharing-backup codecs/store), PR #25 and PR #26 (outside
+  review) are merged. Branch `fix/outside-review-2026-12-29` carries the F1–F9 fixes.
+- Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5 and 3.1–3.6 pass on tier-1 evidence (123 tests,
+  0 failures: WorkoutCoreTests 83, WorkoutStoreTests 40). Step 4.1
+  (timer-timestamps stage 0) is staged, not started.
+- Sharing-backup codec/store layer passes (including supported v1 plan payloads inside
+  shared files); its user-facing share/import/backup UI is still open pending the
+  app-shell UI and a user test (`steps.json` component `scope`).
+- Observed components `app-shell`, `in-app-timer` and `localization` have no tier-1/2
+  evidence. M0 consumed the 2/2 device-session budget; any device attempt needs a budget
+  decision. Toolchain facts: `steps.json` M0. Host 7.7 GiB: tooling caps Swift commands
+  with `taskset -c 0,1`; test scratch is `~/.cache/workout-tracker-tests`
+  (`WORKOUT_TEST_SCRATCH` override).
 
 ## What changed
 
-- Ran `tools/not-vibing/audit.mjs` and the outside review on DeepSeek V4.1 Flash; report
-  is `docs/reviews/2026-12-29-DeepSeek-V4.1-Flash.md`, committed on branch
-  `docs/outside-review-2026-12-29` and opened as draft PR #26 (CI run 52540672196 green).
-- Review findings to fix next session: stale STATUS state, sharing-backup scope, app-shell
-  staging/observed evidence, v1 shared-plan decode gap, host taskset//tmp rules in tooling,
-  full-check vs CI mismatch, false "Enforced by UI" claim and missing steps.json criterion
-  check, blocking `swift-format --strict` edit hook, and audit/spec-citation drift.
+- F1: STATUS rewritten; `session-start.mjs`/`audit.mjs` flag STATUS claims contradicting
+  git/GitHub state; `session-end` names the post-merge update.
+- F2/F3: sharing-backup scope recorded separately; app-shell spec citation fixed;
+  `xtool.yml` stale M0 comment fixed; device budget 2/2 recorded; timer-timestamps staged
+  as Linux-computable step 4.1.
+- F4: shared files accept supported v1 plan payloads via
+  `PlanFormat.isSupportedSchemaVersion`; hand-written v1 and unsupported plan-version
+  tests added (step 3.6).
+- F5/F6: configured commands capped with `taskset -c 0,1`; tests use `/home` scratch;
+  pre-commit runs build + full test suite; full-check mirrors CI (build, text check,
+  secret scan, tests).
+- F7/F8: false UI enforcement claim corrected; pre-commit rejects edits to existing
+  `criterion`/`criterionWritten` and non-append-only `weakened`; blocking
+  `swift-format` edit hook removed (lint stays non-blocking).
+- F9: `progression-engine` measurements populated; audit skips `.build` and treats the
+  ADR 0001 caveat as settled by M0; M0/toolchain facts have one home (`steps.json` M0);
+  wrong spec citations fixed.
 
 ## Next step
 
-- Next session: fix all review findings in `docs/reviews/2026-12-29-DeepSeek-V4.1-Flash.md`
-  (F1–F9), then choose and stage the next component (`app-shell` observed needs user/device
-  evidence; `timer-timestamps` is Linux-computable).
+- Start step 4.1 (timer-timestamps stage 0: hand-computed timestamp oracle,
+  suspension/relaunch round-trip and clock-jump invariants) on a new branch. App-shell
+  remains observed and needs user/device evidence after a device-budget decision.
 
 ## Waiting for the user
 
-- Okay to commit this STATUS rewrite and push it to draft PR #26 (CI reruns).
-- Merge question for PR #26 after that CI is green: current docs-only run 52540672196 is
-  green (build, text/boundary, secret scan, `swift test`); opening the next session can also
-  wait until the review fix branch is ready.
+- Okay to merge the F1–F9 fix branch once its draft PR CI is green.
+- Device-budget decision before any app-shell observed step.
