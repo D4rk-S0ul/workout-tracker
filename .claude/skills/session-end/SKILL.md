@@ -25,9 +25,14 @@ keep this short, the next session starts fresh.
    separately: the pre-commit hook runs them, and its output is what you report. If it
    fails, fix and commit again; never skip it.
 8. Push the work branch and open or update its draft pull request (CI runs there). Don't
-   wait for CI; give the run id. If CI is rationed, slow or down, run
-   `node tools/not-vibing/full-check.mjs` before the push and report its output: it records
-   the commit the full suite passed on. The next session start reports its result.
+   block on CI in the foreground: start a background watcher for that run (for example
+   background Bash `gh run watch <run-id> --exit-status`) and tell the user the run id.
+   When the watcher finishes, notify the user of the conclusion (phone notification tool if
+   available, otherwise a session message): red -> report the failing job/step and log
+   excerpt; green -> include the run id and step evidence and ask the merge question from
+   step 9. Never end with only the run id and no watcher. If CI is rationed, slow or down,
+   run `node tools/not-vibing/full-check.mjs` before the push and report its output: it
+   records the commit the full suite passed on. The next session start reports its result.
 9. Merging into `main`: once CI on the pull request is green, ask the user once, with the CI
    run id and the step's evidence in the question: "okay to merge?" On the yes: mark the
    draft ready (`gh pr ready <n>`) and merge (`gh pr merge <n> --squash --delete-branch`).
