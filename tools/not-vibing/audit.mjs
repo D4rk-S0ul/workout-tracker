@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { readChecks } from "./lib.mjs";
-import { ciState, gitState, reviewState } from "./state.mjs";
+import { ciState, gitState, reviewState, statusContradictions } from "./state.mjs";
 
 const arg = (name, dflt) => {
   const i = process.argv.indexOf(name);
@@ -274,7 +274,7 @@ const homes = [];
 const walk = (dir, depth) => {
   if (depth > 3 || !existsSync(join(root, dir))) return;
   for (const e of readdirSync(join(root, dir))) {
-    if ([".git", "node_modules", "dist", "build", ".claude"].includes(e)) continue;
+    if ([".git", "node_modules", "dist", "build", ".build", ".claude"].includes(e)) continue;
     const p = dir ? `${dir}/${e}` : e;
     let st;
     try {
@@ -309,7 +309,7 @@ const closed = [];
 const walkClosed = (dir, depth) => {
   if (depth > 4 || !existsSync(join(root, dir || "."))) return;
   for (const e of readdirSync(join(root, dir || "."))) {
-    if ([".git", "node_modules", "dist", "build", ".venv", "venv"].includes(e)) continue;
+    if ([".git", "node_modules", "dist", "build", ".build", ".venv", "venv"].includes(e)) continue;
     const p = dir ? `${dir}/${e}` : e;
     let st;
     try {
@@ -333,6 +333,7 @@ if (homes.length > 1) find(2, `${homes.length} places hold status, plans or next
 // 6. Observed components: a tier-1 or tier-2 number, and when it was last measured.
 facts.push("", "## Components and evidence", "");
 const stepsText = read("steps.json");
+let parsedSteps = null;
 if (stepsText === null) {
   facts.push("- No `steps.json`: components, their kind of truth and their evidence tiers are not recorded in a form a script can read.");
   find(2, "No `steps.json`: the audit can't check whether each observed component has a tier-1 or tier-2 number. The agent must find the numbers behind past decisions by reading.");
@@ -344,10 +345,17 @@ if (stepsText === null) {
     steps = null;
     find(3, "`steps.json` is not valid JSON.");
   }
+  parsedSteps = steps;
   // Measurements are objects { date, what, tier } or plain strings "YYYY-MM-DD, tier N, source: ..."
   // (review F6: the old filter only saw objects and misreported string measurements as none).
   const measure = (m) => {
-    if (m && typeof m === "object") return m;
+    if (m && typeof m === "object") {
+      return {
+        date: m.date || "?",
+        tier: Number(m.tier || 0),
+        what: String(m.what || m.outcome || m.source || "measurement").slice(0, 70),
+      };
+    }
     const s = String(m ?? "");
     return {
       date: (/^(\d{4}-\d{2}-\d{2})/.exec(s) || [])[1] || "?",
@@ -369,6 +377,14 @@ if (stepsText === null) {
 }
 
 // Decisions that record a caveat about their own evidence (a bias, a self-graded number).
+// Caveats are never rewritten into ADRs; if the line names a step id that passes in
+// steps.json, the step is the settlement record (review F9).
+const passedStepIds = (parsedSteps?.steps || []).filter((s) => s.pass).map((s) => String(s.id));
+const mentionsPassedStep = (line) =>
+  passedStepIds.some((id) => {
+    const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return new RegExp(`(^|[^\\w.])${escaped}(?=$|[^\\w.])`).test(line);
+  });
 const adrDir = ["docs/adr", "docs/decisions", "adr"].find((d) => existsSync(join(root, d)));
 const caveats = [];
 let adrsInForce = 0;
@@ -378,7 +394,8 @@ if (adrDir) {
     if (/^\W*status\W*:?\W*(superseded|deprecated|rejected)/im.test(t)) continue;
     adrsInForce++;
     t.split("\n").forEach((l, i) => {
-      if (/may favou?r|drafted by|self-graded|graded by the same|same (session|model)|\bbias(ed)?\b|not (yet )?(calibrated|checked|validated)|never (calibrated|checked|validated)|to be (confirmed|verified|checked|measured|tested|settled)/i.test(l)) caveats.push(`${adrDir}/${f}:${i + 1}`);
+      const caveat = /may favou?r|drafted by|self-graded|graded by the same|same (session|model)|\bbias(ed)?\b|not (yet )?(calibrated|checked|validated)|never (calibrated|checked|validated)|to be (confirmed|verified|checked|measured|tested|settled)/i.test(l);
+      if (caveat && !mentionsPassedStep(l)) caveats.push(`${adrDir}/${f}:${i + 1}`);
     });
   }
   facts.push(`- ADRs in force: ${adrsInForce}; lines where one records a caveat about its own evidence: ${caveats.join(", ") || "none"}`);
@@ -397,6 +414,9 @@ else {
   facts.push(`- \`${statusPath}\`: ${n} lines, last changed ${last ? last.split(" ")[1].slice(0, 10) : "never committed"}; commits since: ${since ?? "?"}`);
   if (since > 0) find(1, `\`${statusPath}\` is older than the last ${since} commit(s): the next session may start from a stale picture.`);
   if (n > 60) find(1, `\`${statusPath}\` has ${n} lines; the kit's limit is 60.`);
+  const contradictions = statusContradictions(root, read(statusPath), g.main);
+  for (const warning of contradictions) facts.push(`- STATUS contradiction: ${warning}`);
+  if (contradictions.length) find(1, `\`${statusPath}\` contradicts git/GitHub state: ${contradictions.join("; ")}`);
 }
 
 // 8. Outside review.

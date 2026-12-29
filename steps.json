@@ -4,11 +4,18 @@
     {
       "id": "progression-engine",
       "kind": "computable",
-      "truth": "Loads/reps/rest per week match Krafttraining.xlsx and spec §5.6 block/week rules.",
-      "reference": "Krafttraining.xlsx (Plan sheet) + spec §5.6.",
+      "truth": "Loads/reps/rest per week match Krafttraining.xlsx and spec §5.2 (per-week progression) / §5.3 (exercise types) block/week rules.",
+      "reference": "Krafttraining.xlsx (Plan sheet) + spec §5.2, §5.3.",
       "cheapestWayToReference": "Pure-Swift unit tests on Linux; hand-compute expected values from the sheet.",
       "proxyUntilThen": "Hand-computed values from the sheet (tier 3).",
-      "measurements": []
+      "measurements": [
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter ProgressionOracleTests (9 tests, 0 failures)", "outcome": "hand-written oracle for all 42 Plan-sheet rows matches cells extracted independently from Krafttraining.xlsx (step 1.1)" },
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter ProgressionRulesTests (7 tests, 0 failures)", "outcome": "Hypertrophie and Maximalkraft block/week rules match the oracle; unknown block/week/day throws (step 1.2)" },
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter ProgressionPhasesTests (7 tests, 0 failures)", "outcome": "Taper, test days and Kontrast prescriptions match the oracle; test days stay unresolved (step 1.3)" },
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter FingerProtocolTests (6 tests, 0 failures)", "outcome": "finger-training protocols match the oracle for all 42 rows; invalid or missing protocol throws (step 1.4)" },
+        { "date": "2026-12-23", "tier": 1, "source": "swift test --filter ProgressionIntegrationTests (5 tests, 0 failures)", "outcome": "weekly loads match hand-computed sheet formulas and generated plan validates/round-trips (step 1.5)" },
+        { "date": "2026-12-23", "tier": 1, "source": "swift test --filter ProgressionAdjustmentTests (8 tests, 0 failures)", "outcome": "adjustment rule composes with generated loads per the sheet (step 1.6)" }
+      ]
     },
     {
       "id": "load-resolution",
@@ -24,19 +31,19 @@
     {
       "id": "adjustment-rules",
       "kind": "computable",
-      "truth": "Non-cumulative −5 percentage points after 2 consecutive missed training days, test-day reset, per lift, per plan/global on, matches spec §5.7 and the sheet.",
-      "reference": "Spec §5.7 + Krafttraining.xlsx.",
+      "truth": "Non-cumulative −5 percentage points after 2 consecutive missed training days, test-day reset, per lift, per plan/global on, matches spec §5.8 and the sheet.",
+      "reference": "Spec §5.8 + Krafttraining.xlsx.",
       "cheapestWayToReference": "`swift test` across scheduled training days on Linux.",
       "proxyUntilThen": "Manual day-by-day trace (tier 3).",
       "measurements": [
-        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter AdjustmentRuleTests (11 tests, 0 failures)", "outcome": "non-cumulative -5pp after 2 consecutive missed training days, test-day reset, per-lift independence and global+per-plan gating match the hand-traced spec §5.7 semantics" }
+        { "date": "2026-12-22", "tier": 1, "source": "swift test --filter AdjustmentRuleTests (11 tests, 0 failures)", "outcome": "non-cumulative -5pp after 2 consecutive missed training days, test-day reset, per-lift independence and global+per-plan gating match the hand-traced spec §5.8 semantics" }
       ]
     },
     {
       "id": "plan-serialization",
       "kind": "computable",
-      "truth": "Encode/decode is identity; schema version carried; migrations never lose logs (spec §5.8, §6.2, §7.3).",
-      "reference": "Spec §5.8, §6.2, §7.3.",
+      "truth": "Encode/decode is identity; schema version carried; migrations never lose logs (spec §6.2, §7.3).",
+      "reference": "Spec §6.2, §7.3.",
       "cheapestWayToReference": "`swift test` round-trip on Linux.",
       "proxyUntilThen": "Codable round-trip equality (tier 3).",
       "measurements": [
@@ -73,8 +80,8 @@
     {
       "id": "logging-model",
       "kind": "computable",
-      "truth": "Resolved target snapshotted into each Session/SetLog; plan edits never rewrite history (spec §5.8).",
-      "reference": "Spec §5.8.",
+      "truth": "Resolved target snapshotted into each Session/SetLog; plan edits never rewrite history (spec §5 Logging model).",
+      "reference": "Spec §5 Logging model.",
       "cheapestWayToReference": "`swift test` snapshot equality on Linux.",
       "proxyUntilThen": "Snapshot == resolved target (tier 3).",
       "measurements": [
@@ -88,10 +95,10 @@
     },
     {
       "id": "timer-timestamps",
-      "kind": "bounded",
+      "kind": "computable",
       "truth": "Timer state driven by absolute end timestamps; survives suspension/relaunch (spec §6.4.3).",
       "reference": "Spec §6.4.3.",
-      "cheapestWayToReference": "Timestamp-math unit test on Linux.",
+      "cheapestWayToReference": "Pure-Swift timestamp-math unit tests on Linux with hand-computed clock samples; a simulated encode/decode relaunch proves remaining time comes from the stored end timestamp.",
       "proxyUntilThen": "Pure-Swift timer logic (tier 3).",
       "measurements": []
     },
@@ -103,8 +110,12 @@
       "cheapestWayToReference": "M0 spike: build an `.ipa` and start a Live Activity on device.",
       "proxyUntilThen": "Compiles + notification scheduled (tier 3 until device-tested).",
       "measurements": [
-        "2026-12-22, tier 1, source: `xtool dev build --ipa` (M0 spike, ~/Documents/Programming/m0spike): xtool 1.26.0 + iOS 27.3 SDK embeds a WidgetKit extension via xtool.yml `extensions:` (appex + widgetkit-extension plist); app `infoPath` injects NSSupportsLiveActivities; @Observable compiles. API findings: Text(timerInterval:countsDown:) takes ClosedRange<Date>; Activity.request(attributes:content:) is sync throws (contentState: deprecated); UNUserNotificationCenter.requestAuthorization is async-throws-only. Unsigned .ipa builds without a device; --sign 409s until a device is registered with the team. Live Activity start on device: still tier 3. Device registration is USB-only: `xtool ds devices` offers just `list` (no add-by-UDID), so `xtool dev run` with a connected device is the only registration route (`xtool ds devices --help`, 2026-12-22).",
-        "2026-12-22 (device session 2, supersedes the tier-3 line above), tier 1, source: idevicesyslog capture + device screenshots + pulled GRDB file (M0 spike evidence/): Live Activity starts and renders on iPhone17,1 / iOS 27.3 — Activity.request marker 17:00:23.150, ActivityUIServices scene registration for the same id +9 ms, WidgetRenderer_Activities subscription, lock-screen screenshots at 4:33 and 3:21 countdown. UNTimeIntervalNotificationTrigger fires and delivers 60.0 s / 59.9 s after add (SpringBoard Persistent timer fired + Deliver local notification); delivered banner visible; silent by design (spike sets no content.sound). GRDB write survives force-quit + cold start (count=3, DB timestamps match write markers to the second). Toolchain measurement: xtool 1.26.0 appex is a 49,408 B dead-stub (-e _NSExtensionMain, upstream #313; every load traps EXC_BREAKPOINT in ExtensionFoundation willFinishLaunching+0x328, crash UUID 4c4c447c-…, 32,768 B mapped); xtool 2.0.0-beta.5 appex is 187,600 B with T _main (UUID 4C4C446D-…) and renders with zero extension crashes 16:57-17:07. Not yet measured: 8-hour limit, staleDate, end-of-rest notification, graceful fallback (later steps)."
+        {
+          "date": "2026-12-22",
+          "tier": 1,
+          "source": "M0 device session 2 (evidence, versions, workarounds and toolchain facts: steps.json M0)",
+          "outcome": "Live Activity with Text(timerInterval:) starts and renders on device (lock-screen countdown 4:33 and 3:21); local UNTimeIntervalNotificationTrigger fires and delivers 60.0 s / 59.9 s after add; GRDB write survives force-quit and cold start; @Observable compiles. Not yet measured: 8-hour limit, staleDate, end-of-rest notification, graceful fallback (later steps)."
+        }
       ]
     },
     {
@@ -121,14 +132,15 @@
       "kind": "specified",
       "truth": "File export/import with range-picking, schema version, full backup/restore, sender's logs not shared (spec §6.2).",
       "reference": "Spec §6.2.",
+      "scope": "Steps 3.1–3.5 pass the codec/store layer at tier 1; the user-facing share/import/backup UI is not implemented and remains open pending the app-shell UI and a user test. Do not read these measurements as the component being done.",
       "cheapestWayToReference": "Encode plan to file; round-trip decode on Linux.",
       "proxyUntilThen": "Plan round-trip to data (tier 3).",
       "measurements": [
         {
           "date": "2026-12-29",
           "tier": 1,
-          "source": "swift test --filter SharingConformanceTests (5 tests, 0 failures)",
-          "outcome": "shared-plan file codec round-trips UTF-8 JSON through disk with schema version carried; empty/truncated/malformed/version 0/current+1 refused with typed errors and no partial plan; store sharing bytes contain plan values and exclude session logs"
+          "source": "swift test --filter SharingConformanceTests (7 tests, 0 failures)",
+          "outcome": "shared-plan file codec round-trips UTF-8 JSON through disk with schema version carried; hand-written shared files with plan schema v1 decode value-identically and unsupported plan schema 3 is refused; empty/truncated/malformed/envelope version 0/current+1 refused with typed errors and no partial plan; store sharing bytes contain plan values and exclude session logs"
         },
         {
           "date": "2026-12-29",
@@ -159,10 +171,11 @@
     {
       "id": "app-shell",
       "kind": "observed",
-      "truth": "User can build and navigate a plan in the SwiftUI shell (spec §4).",
-      "reference": "Spec §4.",
-      "cheapestWayToReference": "xtool build + M0.",
+      "truth": "User can build and navigate a plan in the SwiftUI shell (spec §6.1, §1, §11).",
+      "reference": "Spec §6.1, §1, §11.",
+      "cheapestWayToReference": "xtool build + device/user session with captured verdict.",
       "proxyUntilThen": "Compiles (tier 3).",
+      "constraints": "Observed truth: needs a stage-0 step putting a navigable plan shell in the user's hands with captured verdict and device evidence. No app-shell steps are staged and no tier-1/2 measurement exists; M0 consumed the 2/2 M0 device-session budget (steps.json M0), so any device attempt needs a budget decision.",
       "measurements": []
     },
     {
@@ -482,6 +495,32 @@
       "killLine": null,
       "pass": true,
       "result": "`swift test --filter BackupRestoreTests` -> Executed 4 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). A single versioned backup file (schemaVersion 1) taken from a migrated store with two plans (one fixed, one with stored range picks), two SessionLogs whose hand-computed snapshot targets are asserted (101.5/102.5/82.5 kg and 5×105 kg), and non-default AdjustmentSettings restores into a fresh migrated store with all plans, logs and settings value-equal, every plan/log payload byte-identical, UUIDs preserved, and exactly 2 plans, 2 logs, 1 settings row. Empty, truncated, malformed, unsupported-version (0 and current+1) and tampered-payload files throw typed `BackupError`s before any destination row changes. Restoring over a non-empty store replaces plans, logs and settings in one transaction; a forced SQLite failure on log insert rolls back leaving prior rows byte-identical. A single-plan share still contains no logs. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 38 tests, 0 failures.",
+      "weakened": []
+    },
+    {
+      "id": "3.6",
+      "component": "sharing-backup",
+      "title": "Stage 5: shared-plan files accept supported v1 plan payloads and refuse unsupported ones",
+      "criterion": "`swift test --filter SharingConformanceTests` passes: a hand-written shared-plan file whose envelope schemaVersion is 1 and whose plan payload schemaVersion is 1 decodes through `SharedPlanCodec.decode` to literal expected values (name, references, week, day, exercise, set load/reps/rest); an unsupported plan payload schemaVersion (current+1) inside a shared file is refused with typed `SharedPlanCodecError.unsupportedSchemaVersion`; existing unsupported envelope versions (0 and current+1) remain refused without returning a partial plan.",
+      "criterionWritten": "2026-12-29",
+      "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter SharingConformanceTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "`swift test --filter SharingConformanceTests` -> Executed 7 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). `SharedPlanCodec.decode` now checks `PlanFormat.isSupportedSchemaVersion(envelope.plan.schemaVersion)`, so a hand-written shared file with envelope schemaVersion 1 and plan schemaVersion 1 decodes value-identically (references 137.5 kg, week 1 hypertrophy, day Legacy Day, Back Squat 70% × 8 reps, rest 180 s). A shared file with plan schemaVersion 3 throws `unsupportedSchemaVersion(found: 3, current: 2)`, and envelope versions 0 and current+1 remain refused with typed errors and no partial plan. Decision (outside review F4): supported old plan schema versions are accepted inside shared files.",
+      "weakened": []
+    },
+    {
+      "id": "4.1",
+      "component": "timer-timestamps",
+      "title": "Stage 0: timestamp-driven timer oracle and suspension/relaunch invariants",
+      "criterion": "`swift test --filter TimerTimestampTests` passes: a test-only oracle of hand-computed wall-clock samples (before start, exactly at start, mid-phase, exactly at a phase boundary, past end) defines remaining/elapsed seconds and phase indices for rest and interval timers; timer state derives remaining time only from an absolute end timestamp and an injected clock (never a decrementing counter), so encoding state, advancing the clock while stopped, and decoding/reading later equals the hand-computed remaining time (simulated suspension/relaunch); stepping the clock in 1 s increments matches one jump; backwards clock movement and zero/negative durations are handled explicitly (clamped or typed error, no negative remaining time or crash); the core timer logic compiles in `WorkoutCore` with no platform imports.",
+      "criterionWritten": "2026-12-29",
+      "evidence": { "kind": "computable", "tier": 1, "command": "swift test --filter TimerTimestampTests" },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": "Not started: staged as the next Linux-computable component after outside review F3 (2026-12-29).",
       "weakened": []
     }
   ]

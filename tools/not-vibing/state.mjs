@@ -87,6 +87,46 @@ export function reviewState(root, dir = "docs/reviews", main = mainBranch(root))
   };
 }
 
+// STATUS.md must not contradict the repo: no "uncommitted" work when git is clean, and no
+// open/draft/waiting instructions for a PR that is already merged (review F1).
+export function statusContradictions(root, statusText, main = mainBranch(root)) {
+  const warnings = [];
+  if (!statusText) return warnings;
+  const dirty = sh("git", ["status", "--porcelain", "--untracked-files=no"], root);
+  if (
+    dirty === "" &&
+    /\b(?:currently\s+)?(?:all\s+uncommitted|uncommitted on the branch|uncommitted work)\b/i.test(statusText)
+  ) {
+    warnings.push("STATUS.md says work is uncommitted, but git status is clean.");
+  }
+  const lines = statusText.split("\n");
+  const prNums = [...new Set([...statusText.matchAll(/\bPR\s*#(\d+)\b/g)].map((m) => m[1]))];
+  for (const num of prNums) {
+    const raw = sh("gh", ["pr", "view", num, "--json", "state,title"], root, 15000);
+    if (!raw) continue;
+    let pr;
+    try {
+      pr = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    if (pr.state !== "MERGED") continue;
+    const stale = lines.some(
+      (l) =>
+        new RegExp(`\\bPR\\s*#${num}\\b`).test(l) &&
+        /\b(draft|open|merge question|waiting for the user|push it to|opened as|okay to merge|okay to commit|uncommitted)\b/i.test(
+          l,
+        ),
+    );
+    if (stale) {
+      warnings.push(
+        `STATUS.md still treats PR #${num} as open/draft/waiting, but PR #${num} is merged${pr.title ? ` (${pr.title})` : ""}.`,
+      );
+    }
+  }
+  return warnings;
+}
+
 export function summaryLines(root) {
   const g = gitState(root);
   const ci = ciState(root, g.main);

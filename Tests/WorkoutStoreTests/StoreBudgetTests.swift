@@ -8,9 +8,7 @@ import XCTest
 /// runs the store's migration entry point, and round-trips a row.
 final class StoreBudgetTests: XCTestCase {
   func testStoreOpensOnDiskDatabaseRunsMigrationsAndRoundTripsARow() throws {
-    let directory = FileManager.default.temporaryDirectory
-      .appendingPathComponent("workout-store-budget-\(UUID().uuidString)", isDirectory: true)
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let directory = try TestScratch.makeDirectory(prefix: "workout-store-budget")
     defer { try? FileManager.default.removeItem(at: directory) }
 
     let databaseURL = directory.appendingPathComponent("workout.sqlite")

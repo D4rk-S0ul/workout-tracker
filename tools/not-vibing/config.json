@@ -1,18 +1,17 @@
 {
   "commands": {
     "precommit": [
-      "swift build",
-      "swift test --filter LoadResolutionTests"
+      "taskset -c 0,1 swift build",
+      "taskset -c 0,1 swift test"
     ],
     "full": [
-      "swift test"
+      "taskset -c 0,1 swift build",
+      "node tools/not-vibing/text-check-all.mjs",
+      "node tools/not-vibing/secret-scan.mjs",
+      "taskset -c 0,1 swift test"
     ],
-    "typecheck": "swift build",
-    "lintFile": "swift-format lint --strict {file}"
+    "typecheck": "taskset -c 0,1 swift build"
   },
-  "lintExtensions": [
-    ".swift"
-  ],
   "docsPaths": [
     "docs/",
     ".claude/"

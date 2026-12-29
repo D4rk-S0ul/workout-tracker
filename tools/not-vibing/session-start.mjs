@@ -4,11 +4,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { root } from "./lib.mjs";
-import { summaryLines } from "./state.mjs";
+import { statusContradictions, summaryLines } from "./state.mjs";
 
 const out = [];
 const status = join(root, "STATUS.md");
-out.push(existsSync(status) ? readFileSync(status, "utf8").trim() : "STATUS.md is missing.");
+const statusText = existsSync(status) ? readFileSync(status, "utf8").trim() : "";
+out.push(statusText || "STATUS.md is missing.");
 out.push("", "## State at session start (measured by tools/not-vibing/session-start.mjs)", "");
 for (const l of summaryLines(root)) out.push(`- ${l}`);
+for (const warning of statusContradictions(root, statusText)) {
+  out.push(`- STATUS contradiction: ${warning}`);
+}
 console.log(out.join("\n"));

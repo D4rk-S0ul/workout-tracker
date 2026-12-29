@@ -11,12 +11,61 @@ const staged = (git(["diff", "--cached", "--name-only", "--diff-filter=ACMR"]) |
 if (staged.length === 0) process.exit(0);
 
 const problems = [];
+const stagedBytes = new Map();
 for (const path of staged) {
   const buf = execFileSync("git", ["show", `:${path}`], { maxBuffer: 64 * 1024 * 1024 });
+  stagedBytes.set(path, buf);
   for (const p of [...checkText(buf, config, path), ...checkBoundaries(path, buf.toString("utf8"), config)]) {
     problems.push(`${path}: ${p}`);
   }
 }
+
+// Criteria are immutable: a result can flip pass, add findings or append to weakened, but an
+// existing step's criterion/criterionWritten never changes and weakened entries are append-only.
+if (stagedBytes.has("steps.json")) {
+  let before = null;
+  try {
+    before = execFileSync("git", ["show", "HEAD:steps.json"], { maxBuffer: 64 * 1024 * 1024 }).toString("utf8");
+  } catch {}
+  if (before !== null) {
+    let oldDoc = null;
+    let newDoc = null;
+    try {
+      oldDoc = JSON.parse(before);
+    } catch {}
+    try {
+      newDoc = JSON.parse(stagedBytes.get("steps.json").toString("utf8"));
+    } catch (error) {
+      problems.push(`steps.json: not valid JSON after edit (${error.message})`);
+    }
+    if (oldDoc && newDoc) {
+      const oldSteps = new Map((oldDoc.steps || []).map((s) => [s.id, s]));
+      const newSteps = new Map((newDoc.steps || []).map((s) => [s.id, s]));
+      for (const [id, oldStep] of oldSteps) {
+        const newStep = newSteps.get(id);
+        if (!newStep) {
+          problems.push(`steps.json: step ${id} was removed; steps are append-only.`);
+          continue;
+        }
+        if (newStep.criterion !== oldStep.criterion) {
+          problems.push(`steps.json: step ${id} criterion was edited; criteria are never edited away — append to weakened instead.`);
+        }
+        if (newStep.criterionWritten !== oldStep.criterionWritten) {
+          problems.push(`steps.json: step ${id} criterionWritten was edited; it records when the criterion was first written.`);
+        }
+        const oldWeakened = Array.isArray(oldStep.weakened) ? oldStep.weakened : [];
+        const newWeakened = Array.isArray(newStep.weakened) ? newStep.weakened : [];
+        if (
+          newWeakened.length < oldWeakened.length ||
+          oldWeakened.some((entry, i) => JSON.stringify(entry) !== JSON.stringify(newWeakened[i]))
+        ) {
+          problems.push(`steps.json: step ${id} weakened must be append-only (existing entries unchanged, new entries appended).`);
+        }
+      }
+    }
+  }
+}
+
 if (problems.length) {
   console.error(`pre-commit: refused.\n- ${problems.join("\n- ")}`);
   process.exit(1);
