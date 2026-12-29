@@ -8,6 +8,7 @@ public enum WorkoutStoreError: Error, Equatable {
   case invalidPlanPayload(id: UUID)
   case invalidSessionLogPayload(id: UUID)
   case unsupportedSessionLogSchemaVersion(found: Int, current: Int)
+  case invalidSettingsPayload
   case invalidIdentifier(String)
 }
 
@@ -57,7 +58,21 @@ public struct WorkoutStore {
           payload BLOB NOT NULL
         )
         """)
-    }
+    },
+    StoreMigration(id: "v2_adjustment_settings") { db in
+      try db.execute(sql: """
+        CREATE TABLE settings (
+          id TEXT PRIMARY KEY NOT NULL,
+          schema_version INTEGER NOT NULL,
+          payload BLOB NOT NULL
+        )
+        """)
+      let payload = try SettingsCodec.encode(AdjustmentSettings())
+      try db.execute(
+        sql: "INSERT INTO settings (id, schema_version, payload) VALUES (?, ?, ?)",
+        arguments: [GRDBSettingsRepository.recordID, SettingsFormat.currentSchemaVersion, payload]
+      )
+    },
   ]
 
   /// Applies the versioned migrations in order and returns whether any

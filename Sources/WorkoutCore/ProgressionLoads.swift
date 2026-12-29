@@ -223,7 +223,7 @@ public enum ProgressionPlanBuilder {
       let rest = restSeconds(lift.rest)
       let sets = Array(
         repeating: SetPrescription(
-          load: .absoluteKg(kg), reps: reps, restSeconds: rest),
+          load: .absoluteKg(kg), reps: .fixed(reps), restSeconds: .fixed(rest)),
         count: setCount)
       exercises.append(Exercise(lift: lift.name, sets: sets))
     }
@@ -264,7 +264,8 @@ public enum ProgressionPlanBuilder {
         throw ProgressionLoadError.missingFingerReference(grip: grip, week: week)
       }
       let sets = Array(
-        repeating: SetPrescription(load: .absoluteKg(kg), reps: hangs.count, restSeconds: rest),
+        repeating: SetPrescription(
+          load: .absoluteKg(kg), reps: .fixed(hangs.count), restSeconds: .fixed(rest)),
         count: setCount)
       return Exercise(lift: grip, sets: sets)
     }

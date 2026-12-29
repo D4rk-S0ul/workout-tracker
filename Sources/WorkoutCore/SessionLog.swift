@@ -31,6 +31,9 @@ public struct ExerciseLog: Codable, Sendable, Equatable {
 public enum SessionLogError: Error, Equatable {
   case unknownWeek(number: Int)
   case unknownDay(name: String)
+  case unresolvedRange(
+    lift: String, field: PrescriptionField, lower: Int, upper: Int
+  )
 }
 
 /// One logged training session: the plan's resolved targets snapshotted at
@@ -75,14 +78,32 @@ public struct SessionLog: Codable, Sendable, Equatable {
       throw SessionLogError.unknownDay(name: dayName)
     }
     let exercises = try day.exercises.map { exercise in
-      ExerciseLog(
+      let setCount = try Self.fixedValue(
+        exercise.setCount, lift: exercise.lift, field: .setCount
+      )
+      let sets: [SetPrescription]
+      if case .range = exercise.setCount {
+        sets =
+          exercise.sets.isEmpty
+          ? []
+          : (0..<setCount).map { exercise.sets[$0 % exercise.sets.count] }
+      } else {
+        sets = exercise.sets
+      }
+      return ExerciseLog(
         lift: exercise.lift,
-        sets: try exercise.sets.map { set in
-          SetLog(
+        sets: try sets.map { set in
+          let reps = try Self.fixedValue(
+            set.reps, lift: exercise.lift, field: .reps
+          )
+          let restSeconds = try Self.fixedValue(
+            set.restSeconds, lift: exercise.lift, field: .restSeconds
+          )
+          return SetLog(
             targetKg: try LoadResolution.resolve(
               set.load, context: context, roundingStepKg: roundingStepKg),
-            targetReps: set.reps,
-            targetRestSeconds: set.restSeconds
+            targetReps: reps,
+            targetRestSeconds: restSeconds
           )
         }
       )
@@ -91,5 +112,23 @@ public struct SessionLog: Codable, Sendable, Equatable {
       id: id, startedAt: startedAt, weekNumber: weekNumber, dayName: dayName,
       exercises: exercises
     )
+  }
+
+  private static func fixedValue(
+    _ prescription: IntPrescription,
+    lift: String,
+    field: PrescriptionField
+  ) throws -> Int {
+    switch prescription {
+    case .fixed(let value):
+      return value
+    case .range(let range):
+      guard let selected = range.selected else {
+        throw SessionLogError.unresolvedRange(
+          lift: lift, field: field, lower: range.lower, upper: range.upper
+        )
+      }
+      return selected
+    }
   }
 }

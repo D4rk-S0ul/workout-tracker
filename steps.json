@@ -123,7 +123,38 @@
       "reference": "Spec §6.2.",
       "cheapestWayToReference": "Encode plan to file; round-trip decode on Linux.",
       "proxyUntilThen": "Plan round-trip to data (tier 3).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter SharingConformanceTests (5 tests, 0 failures)",
+          "outcome": "shared-plan file codec round-trips UTF-8 JSON through disk with schema version carried; empty/truncated/malformed/version 0/current+1 refused with typed errors and no partial plan; store sharing bytes contain plan values and exclude session logs"
+        },
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter PlanRangeTests (5 tests, 0 failures)",
+          "outcome": "set count/reps/rest fixed or inclusive range; fixed-only plans round-trip unchanged; ranged plan (4-5 sets, 3-5 reps, 120-180 s rest) carries schema version 2; invalid ranges refused by validation and decode; unresolved range makes SessionLog.start throw; seeded v1 store plan loads value-identically and plan/log payload bytes stay identical after migration (rerun no-op)"
+        },
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter PlanImportPickingTests (7 tests, 0 failures)",
+          "outcome": "ranged plan import refuses missing picks naming every unpicked range, out-of-bounds/non-integer/unknown picks; complete picks stored, round-trip, reload equal; each pick changeable in-range and persists; no-range plan imports with empty picks"
+        },
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter SettingsPersistenceTests (5 tests, 0 failures)",
+          "outcome": "protocol-backed versioned settings repository round-trips AdjustmentSettings, survives reopen, reports inactive defaults on fresh DB, updates one row in place without changing plan/log payload bytes; v1 DB migration adds settings preserving plans/logs bytes; malformed/unsupported-version payloads throw typed errors"
+        },
+        {
+          "date": "2026-12-29",
+          "tier": 1,
+          "source": "swift test --filter BackupRestoreTests (4 tests, 0 failures)",
+          "outcome": "single versioned backup file restores two plans (fixed and ranged with stored picks), two SessionLogs and non-default settings value-equal with plan/log payload bytes and UUIDs identical; empty/truncated/malformed/unsupported and tampered files refused before destination changes; restore over non-empty store replaces in one transaction and a forced log-insert failure rolls back byte-identically; single-plan share still excludes logs"
+        }
+      ]
     },
     {
       "id": "app-shell",
@@ -397,8 +428,8 @@
       "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter SharingConformanceTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter SharingConformanceTests` -> Executed 5 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Spec-derived tests use hand-written JSON/values: `SharedPlanCodec.write/read` round-trips a plan through a temporary file on disk as UTF-8 JSON with top-level `schemaVersion` 1 and `plan` carrying schemaVersion 1 plus the expected plan/week/day/exercise/set values; a hand-written shared-plan JSON decodes to literal values. Empty, truncated, malformed and version 0/current+1 files throw `SharedPlanCodecError` (`emptyFile`, `malformedFile`, `unsupportedSchemaVersion`) and return no partial plan. `WorkoutStore.sharedPlanData(id:)` encodes only the plan row: sharing bytes from a store holding a `SessionLog` with sentinel UUID/day/lift/values contain the plan values but no log UUID, sentinel day name, sentinel lift/values or encoded log payload; missing plan throws `PlanSharingError.planNotFound`. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 17 tests, 0 failures.",
       "weakened": []
     },
     {
@@ -410,8 +441,8 @@
       "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter PlanRangeTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter PlanRangeTests` -> Executed 5 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Set count, reps and rest each accept fixed values or inclusive ranges (`IntPrescription` + `PrescriptionRange`, fixed encoded as plain JSON numbers). Fixed-only plans round-trip unchanged through `PlanCodec` (including a v1 payload); a plan with 4–5 sets, 3–5 reps and 120–180 s rest round-trips with `schemaVersion` 2 carried. Ranges with lower < 1 or lower > upper are refused by `PlanValidator` and `PlanCodec.decode` with typed errors. `SessionLog.start` throws `SessionLogError.unresolvedRange` for an unresolved range in each of setCount/reps/rest instead of taking a bound. A seeded v1 store database still loads its plan value-identically and its plan and log payload bytes remain byte-identical after migrating to current schema; `v1_initial_schema` is unchanged and re-running migrations is a no-op. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 38 tests, 0 failures.",
       "weakened": []
     },
     {
@@ -423,8 +454,8 @@
       "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter PlanImportPickingTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter PlanImportPickingTests` -> Executed 7 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). Importing a ranged shared plan without a pick for every range throws `PlanImportError.missingPicks` listing every unpicked range (no silent default); out-of-bounds, non-integer (decimal or string) and unknown picked keys are refused with typed errors. Complete in-range picks import with chosen values stored on the ranges, round-trip through `PlanCodec`, and reload equal from a migrated store. Each stored pick can later be changed to another in-range value and the change persists; out-of-bounds changes and fixed fields are refused. A plan with no ranges imports with an empty pick set. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 38 tests, 0 failures.",
       "weakened": []
     },
     {
@@ -436,8 +467,8 @@
       "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter SettingsPersistenceTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter SettingsPersistenceTests` -> Executed 5 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). The protocol-backed `AdjustmentSettingsRepository`/`GRDBSettingsRepository` persists one versioned settings record round-tripping global enabled, per-plan enabled, reduction percentage points and missed-days trigger, and survives closing/reopening the same database. A fresh migrated database reports default `AdjustmentSettings()` with the rule inactive. Saving new settings updates the single record in place and leaves every `plans` and `session_logs` payload byte-identical. An existing v1 database migrates by adding settings storage with `v1_initial_schema` unchanged, existing plan/log payloads byte-identical, and re-running migrations a no-op. Malformed and unsupported-version settings payloads (row or envelope version) throw typed errors. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 38 tests, 0 failures.",
       "weakened": []
     },
     {
@@ -449,8 +480,8 @@
       "evidence": { "kind": "specified", "tier": 1, "command": "swift test --filter BackupRestoreTests" },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "`swift test --filter BackupRestoreTests` -> Executed 4 tests, with 0 failures (2026-12-29, Swift 6.4.4 / Fedora 45, taskset -c 0,1). A single versioned backup file (schemaVersion 1) taken from a migrated store with two plans (one fixed, one with stored range picks), two SessionLogs whose hand-computed snapshot targets are asserted (101.5/102.5/82.5 kg and 5×105 kg), and non-default AdjustmentSettings restores into a fresh migrated store with all plans, logs and settings value-equal, every plan/log payload byte-identical, UUIDs preserved, and exactly 2 plans, 2 logs, 1 settings row. Empty, truncated, malformed, unsupported-version (0 and current+1) and tampered-payload files throw typed `BackupError`s before any destination row changes. Restoring over a non-empty store replaces plans, logs and settings in one transaction; a forced SQLite failure on log insert rolls back leaving prior rows byte-identical. A single-plan share still contains no logs. Full `swift test`: WorkoutCoreTests 83 + WorkoutStoreTests 38 tests, 0 failures.",
       "weakened": []
     }
   ]

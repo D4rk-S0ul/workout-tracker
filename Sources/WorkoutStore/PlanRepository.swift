@@ -81,7 +81,7 @@ public struct GRDBPlanRepository: PlanRepository {
   }
 
   private static func decode(id: UUID, schemaVersion: Int, payload: Data) throws -> StoredPlan {
-    guard schemaVersion == PlanFormat.currentSchemaVersion else {
+    guard PlanFormat.isSupportedSchemaVersion(schemaVersion) else {
       throw PlanSerializationError.unsupportedSchemaVersion(
         found: schemaVersion, current: PlanFormat.currentSchemaVersion
       )

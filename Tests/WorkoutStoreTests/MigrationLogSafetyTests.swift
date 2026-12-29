@@ -79,7 +79,10 @@ final class MigrationLogSafetyTests: XCTestCase {
     let identifiers = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
     }
-    XCTAssertEqual(identifiers, ["v1_initial_schema", "v2_rebuild_session_logs"])
+    XCTAssertEqual(
+      identifiers,
+      ["v1_initial_schema", "v2_adjustment_settings", "v2_rebuild_session_logs"]
+    )
     let columns = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT name FROM pragma_table_info('session_logs') ORDER BY cid")
     }
@@ -106,7 +109,10 @@ final class MigrationLogSafetyTests: XCTestCase {
     let identifiersAfter = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
     }
-    XCTAssertEqual(identifiersAfter, ["v1_initial_schema", "v2_rebuild_session_logs"])
+    XCTAssertEqual(
+      identifiersAfter,
+      ["v1_initial_schema", "v2_adjustment_settings", "v2_rebuild_session_logs"]
+    )
     XCTAssertEqual(try logs.log(id: logID), seeded.log)
     XCTAssertEqual(try logs.list().count, 1)
   }
@@ -132,7 +138,7 @@ final class MigrationLogSafetyTests: XCTestCase {
     let identifiers = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
     }
-    XCTAssertEqual(identifiers, ["v1_initial_schema"])
+    XCTAssertEqual(identifiers, ["v1_initial_schema", "v2_adjustment_settings"])
     XCTAssertFalse(try tableNames(database).contains("partial_marker"))
     XCTAssertEqual(try tableNames(database).filter { $0 == "session_logs" }.count, 1)
 

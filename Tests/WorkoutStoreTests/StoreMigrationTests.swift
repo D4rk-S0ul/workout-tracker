@@ -8,7 +8,7 @@ private enum MigrationOrderError: Error {
 }
 
 final class StoreMigrationTests: XCTestCase {
-  func testFreshDatabaseMigratesToSchemaV1AndRerunIsNoOp() throws {
+  func testFreshDatabaseMigratesToCurrentSchemaAndRerunIsNoOp() throws {
     let database = try TemporaryStoreDatabase()
     let store = WorkoutStore(writer: database.writer)
 
@@ -19,14 +19,14 @@ final class StoreMigrationTests: XCTestCase {
         db,
         sql: """
           SELECT name FROM sqlite_master
-          WHERE type = 'table' AND name IN ('plans', 'session_logs')
+          WHERE type = 'table' AND name IN ('plans', 'session_logs', 'settings')
           ORDER BY name
           """
       )
     }
-    XCTAssertEqual(tables, ["plans", "session_logs"])
+    XCTAssertEqual(tables, ["plans", "session_logs", "settings"])
 
-    for table in ["plans", "session_logs"] {
+    for table in ["plans", "session_logs", "settings"] {
       let columns = try database.writer.read { db in
         try Row.fetchAll(db, sql: "PRAGMA table_info(\(table))").map { row in
           (
@@ -44,7 +44,7 @@ final class StoreMigrationTests: XCTestCase {
     let applied = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
     }
-    XCTAssertEqual(applied, ["v1_initial_schema"])
+    XCTAssertEqual(applied, ["v1_initial_schema", "v2_adjustment_settings"])
 
     let id = UUID()
     try database.writer.write { db in
@@ -62,7 +62,7 @@ final class StoreMigrationTests: XCTestCase {
     let appliedAgain = try database.writer.read { db in
       try String.fetchAll(db, sql: "SELECT identifier FROM grdb_migrations")
     }
-    XCTAssertEqual(appliedAgain, ["v1_initial_schema"])
+    XCTAssertEqual(appliedAgain, ["v1_initial_schema", "v2_adjustment_settings"])
   }
 
   func testMigrationsRunInRegistrationOrder() throws {
