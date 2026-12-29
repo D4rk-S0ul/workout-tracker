@@ -38,20 +38,26 @@ public enum SessionLogError: Error, Equatable {
 
 /// One logged training session: the plan's resolved targets snapshotted at
 /// start. A SessionLog is history — the store persists it as-is, and later
-/// plan edits never rewrite it (never-rule 3, spec §5.8). Value type with no
-/// plan reference: the snapshot is the whole truth of what was prescribed.
+/// plan edits never rewrite it (never-rule 3, spec §5.8). The snapshot is the
+/// whole truth of what was prescribed; `planID` only groups sessions for the
+/// active/archived plan lists and never participates in target resolution.
 public struct SessionLog: Codable, Sendable, Equatable {
   public var id: UUID
+  /// The stored plan this session was started from. Optional so legacy logs
+  /// written before the app shell tied logs to plans stay readable and their
+  /// encoded bytes unchanged when nil.
+  public var planID: UUID?
   public var startedAt: Date
   public var weekNumber: Int
   public var dayName: String
   public var exercises: [ExerciseLog]
 
   public init(
-    id: UUID, startedAt: Date, weekNumber: Int, dayName: String,
+    id: UUID, planID: UUID? = nil, startedAt: Date, weekNumber: Int, dayName: String,
     exercises: [ExerciseLog]
   ) {
     self.id = id
+    self.planID = planID
     self.startedAt = startedAt
     self.weekNumber = weekNumber
     self.dayName = dayName
@@ -64,6 +70,7 @@ public struct SessionLog: Codable, Sendable, Equatable {
   /// than snapshotting a target it cannot resolve.
   public static func start(
     plan: Plan,
+    planID: UUID? = nil,
     weekNumber: Int,
     dayName: String,
     context: LoadContext,
@@ -109,7 +116,7 @@ public struct SessionLog: Codable, Sendable, Equatable {
       )
     }
     return SessionLog(
-      id: id, startedAt: startedAt, weekNumber: weekNumber, dayName: dayName,
+      id: id, planID: planID, startedAt: startedAt, weekNumber: weekNumber, dayName: dayName,
       exercises: exercises
     )
   }
