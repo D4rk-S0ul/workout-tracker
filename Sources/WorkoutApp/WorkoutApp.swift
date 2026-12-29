@@ -2,17 +2,23 @@ import Foundation
 
 #if canImport(SwiftUI)
   import SwiftUI
-#endif
 
-/// The iOS app shell. SwiftUI views live here and are iOS-only; this file
-/// compiles on Linux too (SwiftUI references are conditionally compiled out).
-public struct WorkoutApp {
-  public init() {}
+  /// The iOS app entry point (xtool.yml `product: WorkoutApp`). SwiftUI, GRDB and
+  /// store references are conditionally compiled so this file also compiles on
+  /// Linux, where the package builds and tests run (spec §0).
+  @main
+  struct WorkoutTrackerApp: App {
+    @StateObject private var model = PlanShellModel()
 
-  #if canImport(SwiftUI)
-    @MainActor
-    public var body: some View {
-      Text("WorkoutTracker")
+    var body: some Scene {
+      WindowGroup {
+        RootView(model: model)
+      }
     }
-  #endif
-}
+  }
+#else
+  /// Linux build placeholder: the package's app module compiles to nothing here.
+  public struct WorkoutApp {
+    public init() {}
+  }
+#endif

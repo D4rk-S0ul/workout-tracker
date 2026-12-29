@@ -10,3 +10,7 @@ Package.resolved
 # swiftly / toolchain install artifacts (not project files)
 swiftly*
 .swift-version
+
+# xtool build output and LSP config (toolchain artifacts)
+xtool/
+.bsp/

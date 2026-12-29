@@ -1,15 +1,10 @@
-app:
-  name: WorkoutTracker
-  # Bundle identifier prefix — configure per account/device; committed value is a placeholder.
-  bundleId: com.<username>.workouttracker
-  version: 1.0.0
-  build: 1
-  ios: 17.0
-targets:
-  - name: WorkoutApp
-    type: app
-  # Widget/Live Activity extension — M0 confirmed xtool 2.0.0-beta.5 widget support
-  # (steps.json M0); enable this target when the widget stage starts.
-  # - name: WorkoutWidget
-  #   type: app-extension
-  #   bundleId: com.<username>.workouttracker.widget
+# xtool configuration. Schema proven by the M0 spike (steps.json M0): top-level
+# `version: 1` + `bundleID` (capital D — mistyped keys are silently ignored,
+# upstream xtool-org/xtool#353). The committed bundle-ID prefix is a placeholder:
+# set your own prefix for device runs and never commit personal data (spec §9).
+version: 1
+bundleID: com.example.workouttracker
+product: WorkoutApp
+# Widget/Live Activity extension: M0 confirmed xtool 2.0.0-beta.5 widget support
+# (steps.json M0); add an `extensions:` entry (product + infoPath, see the m0spike
+# project's xtool.yml) when the widget stage starts.

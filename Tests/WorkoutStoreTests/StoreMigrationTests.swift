@@ -1,4 +1,6 @@
+import Foundation
 import GRDB
+import WorkoutCore
 import XCTest
 
 @testable import WorkoutStore
@@ -93,5 +95,21 @@ final class StoreMigrationTests: XCTestCase {
     }
     XCTAssertEqual(identifiers, ["v1_first", "v2_second"])
     XCTAssertFalse(try store.runMigrations())
+  }
+
+  func testOpenLocalStoreCreatesMissingDirectoryOnFreshInstall() throws {
+    // A fresh iOS install has no Application Support directory yet; opening the
+    // store there must create it instead of failing with SQLite error 14.
+    let parent = try TestScratch.makeDirectory(prefix: "open-local-store")
+    defer { try? FileManager.default.removeItem(at: parent) }
+    let missing = parent.appendingPathComponent("Application Support", isDirectory: true)
+    XCTAssertFalse(FileManager.default.fileExists(atPath: missing.path))
+
+    let store = try WorkoutStore.openLocalStore(in: missing)
+    let repository = GRDBPlanRepository(writer: store.writer)
+    let id = UUID()
+    let plan = Plan(name: "Fresh Install", weeks: [])
+    try repository.save(plan, id: id)
+    XCTAssertEqual(try repository.plan(id: id)?.plan, plan)
   }
 }

@@ -91,4 +91,19 @@ public struct WorkoutStore {
     let appliedAfter = try writer.read { db in try migrator.appliedMigrations(db) }
     return appliedBefore != appliedAfter
   }
+
+  /// Opens the app's local SQLite database inside `directory`, creating
+  /// `directory` first if it does not exist yet (a fresh iOS install has no
+  /// Application Support directory, and SQLite would fail with error 14), and
+  /// runs the versioned migrations.
+  public static func openLocalStore(
+    in directory: URL,
+    filename: String = "workouttracker.sqlite"
+  ) throws -> WorkoutStore {
+    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    let queue = try DatabaseQueue(path: directory.appendingPathComponent(filename).path)
+    let store = WorkoutStore(writer: queue)
+    try store.runMigrations()
+    return store
+  }
 }
