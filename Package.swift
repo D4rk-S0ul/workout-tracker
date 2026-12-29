@@ -3,6 +3,9 @@ import PackageDescription
 
 let package = Package(
     name: "workout-tracker",
+    platforms: [
+        .iOS(.v17),
+    ],
     products: [
         .library(name: "WorkoutCore", targets: ["WorkoutCore"]),
         .library(name: "WorkoutStore", targets: ["WorkoutStore"]),
