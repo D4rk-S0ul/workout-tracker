@@ -571,6 +571,22 @@
       "pass": true,
       "result": "Passed (device session 2026-12-30, user's iPhone, tier 1). Installed from commit a279ea2 with xtool dev run --usb (RC=0, install+verify 100%); the user walked through the 5.2 checklist against the approved mockups and returned the verdict CHANGED with stage-2 input. General: try orange as the accent color; tab-bar icons should match the mockup (calendar/list/plan) and report any SF Symbol that is unavailable. Today: Start Session icon was missing; a completed session today should be shown clearly on Today. Session: the rest timer says 'Rest' even before a rest starts; weight +/- steps should follow a per-exercise rounding setting (e.g. 2.5 kg for bench, 1 kg for pull-ups); numbers should also be directly editable instead of only +/- buttons; the ring should deplete downward like Apple's timer rather than fill upward; the completed-set dot should be green. Log: rest time should not be logged; the current per-session list gives poor per-exercise progress overview, prefer a table per exercise. Plan: rename Supersets to 'Allow Supersets' and put the toggle directly on the main screen (no subpage); plan name should be editable; block/week/day should be deletable and block name editable; adding exercises one day at a time is too manual, so creation should ask for exercises, blocks, weeks and days/week in a low-click flow; week buttons should be centered; reconsider an Edit button; edit weights as % of 1RM per exercise (as in the user's plan) but show actual kg when viewing the plan; reps should be editable per set; rest time should be per exercise rather than per set/day. Tier 2 alongside: `xtool dev build --ipa` exit 0 for commit a279ea2 (log /tmp/opencode/xtool-build-5.2-a279ea2.log; xtool/WorkoutApp.ipa sha256 4359a4986af915ac06c4b6f2ce1c09d1ca741d9395e8e5eedbd2b60f7809cf4c); CI run 52594141220 on PR #31 green (build, text-check, secret-scan, swift test).",
       "weakened": []
+    },
+    {
+      "id": "5.3",
+      "component": "app-shell",
+      "title": "Stage 2: all 5.2 feedback — accent/tab icons, Today/Session/Log/Plan UX, per-exercise rest/rounding, per-set reps, %1RM editing, low-click plan creation",
+      "criterion": "All 5.2 feedback is implemented and verified: (tier 2) `taskset -c 0,1 swift build`, `taskset -c 0,1 swift test` (including new core model/editing tests) and `xtool dev build --ipa` exit 0, and the IPA contains the updated app; (tier 1) the user completes a device session on their iPhone and a verdict (kept/changed/dropped/finished) is recorded in this entry with the session date. The device walkthrough covers: General — orange accent color and tab-bar icons calendar / list / plan (report any unavailable SF Symbol); Today — Start Session shows its icon and a session completed today is shown clearly; Session — rest timer does not say 'Rest' before rest starts, weight +/- follows a per-exercise rounding setting, weight and reps are directly editable as well as steppable, the ring depletes downward, and completed-set dots are green; Log — no rest time is shown and the current-plan log is a per-exercise progress table instead of a per-session list; Plan — 'Allow Supersets' toggle is on the main screen (no subpage), plan name is editable, blocks/weeks/days can be deleted and block names edited, creating a plan asks for exercises/blocks/weeks/days-per-week in one low-click flow, week buttons are centered, an Edit/Done mode is provided, weights are edited as % of 1RM per exercise while the plan view shows actual kg, reps are editable per set, and rest is per exercise rather than per set/day.",
+      "criterionWritten": "2026-12-30",
+      "evidence": {
+        "kind": "observed",
+        "tier": 1,
+        "command": "device session on the user's phone (xtool dev run --usb or sideloaded .ipa), verdict captured in this entry's result; xtool dev build --ipa and swift test for build/tier-2 evidence"
+      },
+      "spike": false,
+      "killLine": null,
+      "result": "",
+      "weakened": []
     }
   ]
 }
