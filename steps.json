@@ -568,8 +568,8 @@
       },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": null,
+      "pass": true,
+      "result": "Passed (device session 2026-12-30, user's iPhone, tier 1). Installed from commit a279ea2 with xtool dev run --usb (RC=0, install+verify 100%); the user walked through the 5.2 checklist against the approved mockups and returned the verdict CHANGED with stage-2 input. General: try orange as the accent color; tab-bar icons should match the mockup (calendar/list/plan) and report any SF Symbol that is unavailable. Today: Start Session icon was missing; a completed session today should be shown clearly on Today. Session: the rest timer says 'Rest' even before a rest starts; weight +/- steps should follow a per-exercise rounding setting (e.g. 2.5 kg for bench, 1 kg for pull-ups); numbers should also be directly editable instead of only +/- buttons; the ring should deplete downward like Apple's timer rather than fill upward; the completed-set dot should be green. Log: rest time should not be logged; the current per-session list gives poor per-exercise progress overview, prefer a table per exercise. Plan: rename Supersets to 'Allow Supersets' and put the toggle directly on the main screen (no subpage); plan name should be editable; block/week/day should be deletable and block name editable; adding exercises one day at a time is too manual, so creation should ask for exercises, blocks, weeks and days/week in a low-click flow; week buttons should be centered; reconsider an Edit button; edit weights as % of 1RM per exercise (as in the user's plan) but show actual kg when viewing the plan; reps should be editable per set; rest time should be per exercise rather than per set/day. Tier 2 alongside: `xtool dev build --ipa` exit 0 for commit a279ea2 (log /tmp/opencode/xtool-build-5.2-a279ea2.log; xtool/WorkoutApp.ipa sha256 4359a4986af915ac06c4b6f2ce1c09d1ca741d9395e8e5eedbd2b60f7809cf4c); CI run 52594141220 on PR #31 green (build, text-check, secret-scan, swift test).",
       "weakened": []
     }
   ]
