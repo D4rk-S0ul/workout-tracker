@@ -189,6 +189,12 @@
           "tier": 1,
           "source": "device session on user's iPhone (xtool dev run --usb, RC=0, install+verify 100%; verdict in step 5.1)",
           "outcome": "Stage-0 shell opened, plan created and navigated list -> plan detail; verdict CHANGED. Stage-1 input: bottom tab bar, empty-state add button, fix title gap, native plan-name sheet, single active plan vs plans list, Today and edit-plan screens, plan layout scaling for more days/exercises."
+        },
+        {
+          "date": "2026-12-30",
+          "tier": 1,
+          "source": "device session on user's iPhone (xtool dev run --usb, RC=0, install+verify 100%; verdict in step 5.3)",
+          "outcome": "Stage-2 build installed; user's walkthrough ended unhappy with the current UI/UX. UI work paused pending the user's own screen/workflow sketches; Plan-screen feedback deferred. Step 5.3 recorded pass false."
         }
       ]
     },
@@ -208,7 +214,14 @@
       "reference": "SPEC.md §5, 6.1–6.5; existing reference/ tests as oracle where applicable.",
       "cheapestWayToReference": "`swift build` and `swift test` on Linux; hand-computed values in new core/store tests; existing suite remains green.",
       "proxyUntilThen": "Spec text formulas (tier 3) until tests run (tier 1).",
-      "measurements": []
+      "measurements": [
+        {
+          "date": "2026-12-31",
+          "tier": 1,
+          "source": "taskset -c 0,1 swift build && taskset -c 0,1 swift test (171 tests, 0 failures) + xtool dev build --ipa (RC=0)",
+          "outcome": "Complete SPEC.md logic layer implemented and verified via 30 new logic tests (step 5.4): progression/overrides/deload, exercise kinds/variants/groupings, references/test proposals/cycles, rich logging/history/resume, adjustment application, timestamp timers/notification/Live Activity payloads, expanded settings, and legacy-compatible validation/sharing/backup."
+        }
+      ]
     }
   ],
   "steps": [
