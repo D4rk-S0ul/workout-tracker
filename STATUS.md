@@ -3,14 +3,13 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2026-12-31 (step 5.4 app-logic complete; step 5.3 recorded not passed; PR #32 draft, CI green, awaiting merge answer).
+Last session: 2026-12-31 (post-merge bookkeeping: PR #32 recorded as merged, PR #31 closed; repeat-day step 5.5 next).
 
 ## Where we stand
 
-- `main` at `892042b` (stage 0 / PR #30 merged). Branch `app-shell-stage2` at
-  `c730f3c` (pushed to origin) holds stage-2 UI work, the complete SPEC logic layer,
-  tests, recorded results for 5.3/5.4 and STATUS. Draft PR #32 targets `main`; CI run
-  `52999348702` passed (`check`, 1m21s: swift build, text checks, secret scan, swift test).
+- `main` at `259aee6`: PR #32 merged 2026-12-31 (stage-1 shell plus stage-2 UI and the
+  complete SPEC logic layer, step 5.4); CI run `53000294614` on `main` succeeded
+  (`check`, 2026-12-31T16:34:18Z). PR #31 was closed as superseded.
 - Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5, 3.1–3.6, 4.1, 5.1 and 5.2 pass on tier-1
   evidence. Step 5.3 is `pass: false`: stage 2 was built/installed but the user's
   walkthrough ended unhappy with the current UI/UX; UI work is paused pending the
@@ -19,9 +18,9 @@ Last session: 2026-12-31 (step 5.4 app-logic complete; step 5.3 recorded not pas
   SPEC.md logic implemented and covered by 30 new tests. Full suite 171 tests, 0 failures
   (WorkoutCoreTests 123, WorkoutStoreTests 43, WorkoutAppTests 5); `swift build` and
   `xtool dev build --ipa` exit 0 (IPA sha256 `32cafcaca9c0480488cca88d4dc3cc69aa6157d885c72eaa1d06893870a2bd29`).
-- PR #31 (stage-1 draft) remains open and is superseded by PR #32 (whose branch
-  includes stage 1). Observed components `in-app-timer` and `localization` have no
-  tier-1/2 evidence.
+- Step 5.5 (repeat a completed day without touching the plan) is staged in `steps.json`
+  and being implemented on branch `app-logic-repeat-day`. Observed components
+  `in-app-timer` and `localization` have no tier-1/2 evidence.
 - Toolchain facts (incl. anisette override, device registration expiry): `steps.json`
   M0. Host 7.7 GiB: cap Swift commands with `taskset -c 0,1`; test scratch is
   `~/.cache/workout-tracker-tests` (`WORKOUT_TEST_SCRATCH` override). iOS build uses
@@ -46,13 +45,14 @@ Last session: 2026-12-31 (step 5.4 app-logic complete; step 5.3 recorded not pas
 - New tests: `PlanLogicTests` 11, `LoggingTimerSettingsTests` 12,
   `CompatibilityValidationTests` 5, `Stage2PersistenceTests` 2. Stage-2 UI/model fixes
   from the prior session included. No criteria weakened.
+- Bookkeeping: `STATUS.md` reconciled with the merged `main`; superseded PR #31 closed.
 
 ## Next step
 
-- On user's merge approval: mark PR #32 ready and squash-merge into `main`.
-- UI work resumes only after the user's UI/UX sketches arrive.
+- Implement and verify step 5.5 (`SessionRepeat`: repeat a completed day, keep both
+  attempts, plan unchanged, latest attempt drives progression/adjustment), record tier-1
+  evidence, push branch and open a draft PR for CI.
 
 ## Waiting for the user
 
-- Okay to merge PR #32 (CI run 52999348702 green).
 - UI/UX sketches/screen flows to replace the current app shell (Plan feedback deferred).
