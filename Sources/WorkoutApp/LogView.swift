@@ -4,8 +4,53 @@ import Foundation
   import SwiftUI
   import WorkoutCore
 
+  struct LogExerciseTable: Identifiable {
+    let lift: String
+    let rows: [LogTableRow]
+    var id: String { lift }
+    var maxSets: Int { rows.map(\.sets.count).max() ?? 0 }
+  }
+
+  struct LogTableRow: Identifiable {
+    let log: SessionLog
+    let sets: [SetLog]
+    var id: UUID { log.id }
+  }
+
   struct LogView: View {
     @ObservedObject var model: AppShellModel
+    @State private var selectedLift = ""
+
+    private var tables: [LogExerciseTable] {
+      var order: [String] = []
+      var rowsByLift: [String: [LogTableRow]] = [:]
+      for log in model.activeLogs {
+        for exercise in log.exercises {
+          if rowsByLift[exercise.lift] == nil {
+            order.append(exercise.lift)
+          }
+          rowsByLift[exercise.lift, default: []].append(
+            LogTableRow(log: log, sets: exercise.sets)
+          )
+        }
+      }
+      return order.map { lift in
+        LogExerciseTable(lift: lift, rows: rowsByLift[lift] ?? [])
+      }
+    }
+
+    private var liftSelection: Binding<String> {
+      Binding(
+        get: {
+          tables.contains { $0.id == selectedLift } ? selectedLift : (tables.first?.id ?? "")
+        },
+        set: { selectedLift = $0 }
+      )
+    }
+
+    private var selectedTable: LogExerciseTable? {
+      tables.first { $0.id == liftSelection.wrappedValue }
+    }
 
     var body: some View {
       NavigationStack {
@@ -13,24 +58,39 @@ import Foundation
           if model.activePlan == nil {
             ContentUnavailableView(
               "No active plan",
-              systemImage: "list.bullet.rectangle",
+              systemImage: "list.bullet",
               description: Text("Activate a plan in Plan to see its sessions here.")
+            )
+          } else if model.activeLogs.isEmpty {
+            ContentUnavailableView(
+              "No sessions yet",
+              systemImage: "tablecells",
+              description: Text("Start a session from Today and its per-exercise table appears here.")
             )
           } else {
             List {
               Section {
-                ForEach(model.activeLogs, id: \.id) { log in
-                  NavigationLink {
-                    SessionLogDetailView(log: log)
-                  } label: {
-                    LogRow(log: log)
+                Picker("Exercise", selection: liftSelection) {
+                  ForEach(tables) { table in
+                    Text(table.lift).tag(table.id)
                   }
                 }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
               } header: {
                 HStack {
-                  Text("Current Plan")
+                  Text("Current Plan · per exercise")
                   Spacer()
                   Text(ShellFormatting.sessionCountText(model.activeLogs.count))
+                }
+              }
+
+              if let table = selectedTable {
+                Section(table.lift) {
+                  ExerciseLogTableView(table: table)
+                    .padding(.vertical, 4)
                 }
               }
             }
@@ -46,6 +106,57 @@ import Foundation
             }
             .accessibilityLabel("Archived Logs")
           }
+        }
+      }
+    }
+  }
+
+  private struct ExerciseLogTableView: View {
+    let table: LogExerciseTable
+
+    var body: some View {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(table.lift)
+          .font(.headline)
+        ScrollView(.horizontal, showsIndicators: false) {
+          Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 8) {
+            GridRow {
+              Text("Date")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+              ForEach(0..<table.maxSets, id: \.self) { index in
+                Text("Set \(index + 1)")
+                  .font(.caption.weight(.semibold))
+                  .foregroundStyle(.secondary)
+              }
+            }
+            GridRow {
+              Divider()
+                .gridCellColumns(table.maxSets + 1)
+            }
+            ForEach(table.rows) { row in
+              GridRow {
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(ShellFormatting.logDate(row.log.startedAt))
+                    .font(.subheadline.weight(.medium))
+                  Text("W\(row.log.weekNumber) · \(row.log.dayName)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                }
+                ForEach(0..<table.maxSets, id: \.self) { index in
+                  if row.sets.indices.contains(index) {
+                    Text(ShellFormatting.setLogCell(row.sets[index]))
+                      .font(.subheadline.monospacedDigit())
+                  } else {
+                    Text("—")
+                      .font(.subheadline)
+                      .foregroundStyle(.tertiary)
+                  }
+                }
+              }
+            }
+          }
+          .padding(.vertical, 2)
         }
       }
     }
@@ -83,15 +194,20 @@ import Foundation
         }
         ForEach(Array(log.exercises.enumerated()), id: \.offset) { _, exercise in
           Section(exercise.lift) {
-            ForEach(Array(exercise.sets.enumerated()), id: \.offset) { setIndex, set in
-              HStack {
-                Text("Set \(setIndex + 1)")
-                Spacer()
-                Text(
-                  "\(ShellFormatting.numberText(set.targetKg)) kg · \(set.targetReps) reps · \(ShellFormatting.restText(seconds: set.targetRestSeconds)) rest"
-                )
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 6) {
+              GridRow {
+                Text("Set").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Weight").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Reps").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+              }
+              ForEach(Array(exercise.sets.enumerated()), id: \.offset) { setIndex, set in
+                GridRow {
+                  Text("\(setIndex + 1)").font(.subheadline)
+                  Text("\(ShellFormatting.numberText(set.targetKg)) kg")
+                    .font(.subheadline.monospacedDigit())
+                  Text("\(set.targetReps)")
+                    .font(.subheadline.monospacedDigit())
+                }
               }
             }
           }
@@ -158,7 +274,7 @@ import Foundation
         if logs.isEmpty {
           ContentUnavailableView(
             "No sessions",
-            systemImage: "list.bullet.rectangle",
+            systemImage: "list.bullet",
             description: Text("No sessions were logged with \(planName).")
           )
         } else {

@@ -10,6 +10,8 @@ public enum LoadBasis: Codable, Sendable, Equatable {
   case percentOfReference(lift: String, percent: Double)
   case percentOfTotalLoad(percent: Double)
   case bodyweight
+  /// Bodyweight plus an explicit added (or negative, for assistance) load.
+  case bodyweightPlusAdded(addedKg: Double)
 }
 
 /// Everything a load basis needs beyond itself to become kilograms (spec §5.6):
@@ -19,11 +21,30 @@ public struct LoadContext: Sendable, Equatable {
   public var references: [String: Double]
   public var bodyweightKg: Double
   public var addedLoadKg: Double
+  /// Lifts whose percentages apply to total load (bodyweight + added); the
+  /// resolved value is the added load, so bodyweight is subtracted.
+  public var totalLoadReferenceLifts: Set<String>
+  /// Bodyweight on the reference day for total-load formulas; nil uses the
+  /// per-lift value in `referenceBodyweightByLift` or the session body weight.
+  public var referenceBodyweightKg: Double?
+  /// Per-lift reference-day bodyweight, used when a plan's rich reference
+  /// records carry different bodyweights for different lifts (spec §5.6).
+  public var referenceBodyweightByLift: [String: Double]
 
-  public init(references: [String: Double] = [:], bodyweightKg: Double, addedLoadKg: Double = 0) {
+  public init(
+    references: [String: Double] = [:],
+    bodyweightKg: Double,
+    addedLoadKg: Double = 0,
+    totalLoadReferenceLifts: Set<String> = [],
+    referenceBodyweightKg: Double? = nil,
+    referenceBodyweightByLift: [String: Double] = [:]
+  ) {
     self.references = references
     self.bodyweightKg = bodyweightKg
     self.addedLoadKg = addedLoadKg
+    self.totalLoadReferenceLifts = totalLoadReferenceLifts
+    self.referenceBodyweightKg = referenceBodyweightKg
+    self.referenceBodyweightByLift = referenceBodyweightByLift
   }
 }
 
@@ -42,7 +63,8 @@ public enum LoadResolution {
 
   /// Round to the configurable step (default 0.5 kg).
   public static func roundToStep(_ value: Double, stepKg: Double = 0.5) -> Double {
-    (value / stepKg).rounded() * stepKg
+    let step = stepKg > 0 ? stepKg : 0.5
+    return (value / step).rounded() * step
   }
 
   /// Resolve a load basis to kilograms, rounded to the plate step (default 0.5 kg,
@@ -59,11 +81,21 @@ public enum LoadResolution {
       guard let referenceKg = context.references[lift] else {
         throw LoadResolutionError.missingReference(lift: lift)
       }
-      rawKg = percent / 100 * referenceKg
+      if context.totalLoadReferenceLifts.contains(lift) {
+        let referenceBodyweight =
+          context.referenceBodyweightByLift[lift]
+          ?? context.referenceBodyweightKg
+          ?? context.bodyweightKg
+        rawKg = percent / 100 * referenceKg - referenceBodyweight
+      } else {
+        rawKg = percent / 100 * referenceKg
+      }
     case .percentOfTotalLoad(let percent):
       rawKg = percent / 100 * (context.bodyweightKg + context.addedLoadKg)
     case .bodyweight:
       rawKg = context.bodyweightKg
+    case .bodyweightPlusAdded(let addedKg):
+      rawKg = context.bodyweightKg + addedKg
     }
     return roundToStep(rawKg, stepKg: roundingStepKg)
   }

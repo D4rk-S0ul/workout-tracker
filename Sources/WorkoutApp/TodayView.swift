@@ -9,7 +9,6 @@ import Foundation
     @ObservedObject var model: AppShellModel
     @State private var activeSession: ActiveSession?
     @State private var showingNewPlan = false
-    @State private var newPlanName = ""
 
     var body: some View {
       NavigationStack {
@@ -39,15 +38,8 @@ import Foundation
             .accessibilityLabel("Settings")
           }
         }
-        .alert("New Plan", isPresented: $showingNewPlan) {
-          TextField("Plan name", text: $newPlanName)
-          Button("Create") {
-            model.createPlan(named: newPlanName)
-            newPlanName = ""
-          }
-          Button("Cancel", role: .cancel) { newPlanName = "" }
-        } message: {
-          Text("Name the plan to create it.")
+        .sheet(isPresented: $showingNewPlan) {
+          NewPlanSheet(model: model)
         }
         .fullScreenCover(item: $activeSession) { session in
           CurrentSessionView(model: model, session: session)
@@ -66,7 +58,6 @@ import Foundation
           .font(.subheadline)
           .foregroundStyle(.secondary)
         Button("Add Plan") {
-          newPlanName = ""
           showingNewPlan = true
         }
         .buttonStyle(.borderedProminent)
@@ -74,8 +65,31 @@ import Foundation
       .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
+    private func startButton(
+      stored: StoredPlan, week: PlanWeek, day: TrainingDay, subtle: Bool
+    ) -> some View {
+      Button {
+        if let session = model.startSession(
+          for: stored, weekNumber: week.number, dayName: day.name
+        ) {
+          activeSession = session
+        }
+      } label: {
+        HStack(spacing: 8) {
+          Image(systemName: "play.fill")
+          Text(subtle ? "Start another session" : "Start session")
+            .fontWeight(subtle ? .regular : .semibold)
+        }
+        .frame(maxWidth: .infinity)
+      }
+    }
+
     private func todayList(stored: StoredPlan, week: PlanWeek, day: TrainingDay) -> some View {
-      List {
+      let completedToday = model.activeLogs.last { log in
+        guard let completedAt = log.completedAt else { return false }
+        return Calendar.current.isDateInToday(completedAt)
+      }
+      return List {
         Section {
           VStack(alignment: .leading, spacing: 2) {
             Text(stored.plan.name)
@@ -87,24 +101,8 @@ import Foundation
             .foregroundStyle(.secondary)
           }
           .padding(.vertical, 2)
-        }
-
-        Section {
-          Button {
-            if let session = model.startSession(
-              for: stored, weekNumber: week.number, dayName: day.name
-            ) {
-              activeSession = session
-            }
-          } label: {
-            Label("Start session", systemImage: "play.fill")
-              .frame(maxWidth: .infinity)
-          }
-          .buttonStyle(.borderedProminent)
-          .controlSize(.large)
-          .disabled(day.exercises.isEmpty)
-          .listRowBackground(Color.clear)
-          .listRowInsets(EdgeInsets())
+        } header: {
+          Text("Current Plan")
         }
 
         Section("Exercises") {
@@ -112,11 +110,51 @@ import Foundation
             VStack(alignment: .leading, spacing: 2) {
               Text(exercise.lift)
                 .font(.body)
-              Text(ShellFormatting.exerciseSummary(exercise))
+              Text(ShellFormatting.exerciseSummary(exercise, references: stored.plan.references))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
             .padding(.vertical, 2)
+          }
+        }
+
+        if let completedToday {
+          Section {
+            HStack(spacing: 12) {
+              Image(systemName: "checkmark.circle.fill")
+                .font(.title2)
+                .foregroundStyle(.green)
+              VStack(alignment: .leading, spacing: 2) {
+                Text("Session completed today")
+                  .font(.headline)
+                Text(
+                  "\(completedToday.dayName) · \(ShellFormatting.timeText(completedToday.completedAt ?? completedToday.startedAt)) · \(ShellFormatting.logSetCount(completedToday)) sets"
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
+              }
+            }
+            .padding(.vertical, 2)
+          }
+        }
+
+        Section {
+          if completedToday == nil {
+            startButton(stored: stored, week: week, day: day, subtle: false)
+              .buttonStyle(.borderedProminent)
+              .controlSize(.large)
+              .foregroundStyle(Color.white)
+              .disabled(day.exercises.isEmpty)
+              .listRowBackground(Color.clear)
+              .listRowInsets(EdgeInsets())
+          } else {
+            startButton(stored: stored, week: week, day: day, subtle: true)
+              .buttonStyle(.bordered)
+              .controlSize(.regular)
+              .foregroundStyle(Color.secondary)
+              .disabled(day.exercises.isEmpty)
+              .listRowBackground(Color.clear)
+              .listRowInsets(EdgeInsets())
           }
         }
       }
@@ -138,6 +176,12 @@ import Foundation
     @State private var supersetIndices: Set<Int> = []
     @State private var showingSuperset = false
     @State private var completedAll = false
+    @FocusState private var focusedField: SessionField?
+
+    private enum SessionField {
+      case weight
+      case reps
+    }
 
     init(model: AppShellModel, session: ActiveSession) {
       self.model = model
@@ -145,8 +189,8 @@ import Foundation
       if let firstExercise = session.log.exercises.first,
         let firstSet = firstExercise.sets.first
       {
-        _weight = State(initialValue: firstSet.targetKg)
-        _reps = State(initialValue: firstSet.targetReps)
+        _weight = State(initialValue: firstSet.actualKg ?? firstSet.targetKg)
+        _reps = State(initialValue: firstSet.actualReps ?? firstSet.targetReps)
       }
     }
 
@@ -195,6 +239,7 @@ import Foundation
           }
           .padding(16)
         }
+        .scrollDismissesKeyboard(.interactively)
         .navigationTitle("Current Session")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -212,6 +257,10 @@ import Foundation
               .foregroundStyle(.secondary)
             }
           }
+          ToolbarItemGroup(placement: .keyboard) {
+            Spacer()
+            Button("Done") { focusedField = nil }
+          }
         }
         .sheet(isPresented: $showingSuperset) {
           supersetSheet
@@ -220,9 +269,17 @@ import Foundation
     }
 
     private var restHero: some View {
-      RestRingView(timer: restTimer, nextText: nextRestText) {
+      RestRingView(
+        timer: restTimer,
+        nextText: nextRestText,
+        idleTitle: completedAll ? "Session complete" : "Ready"
+      ) {
         restTimer = nil
       }
+    }
+
+    private var weightStepKg: Double {
+      currentExercise?.weightStepKg ?? 0.5
     }
 
     private func exerciseHeader(_ exercise: ExerciseLog) -> some View {
@@ -254,38 +311,71 @@ import Foundation
     }
 
     private func dotColor(_ index: Int, total: Int) -> Color {
-      if completedAll || index < setIndex { return .accentColor }
-      if index == setIndex { return .accentColor.opacity(0.55) }
+      if completedAll || index < setIndex { return .green }
+      if index == setIndex { return .orange.opacity(0.55) }
       return Color(.systemGray4)
     }
 
     private var steppers: some View {
       HStack(spacing: 12) {
-        stepperTile(title: "Weight", value: ShellFormatting.numberText(weight), unit: "kg") {
-          weight = max(0, weight - 2.5)
+        stepperTile(title: "Weight", unit: "kg") {
+          TextField(
+            "Weight",
+            value: Binding(
+              get: { weight },
+              set: { weight = max(0, $0) }
+            ),
+            format: .number.precision(.fractionLength(0...2))
+          )
+          .keyboardType(.decimalPad)
+          .multilineTextAlignment(.trailing)
+          .font(.system(size: 34, weight: .bold, design: .rounded))
+          .monospacedDigit()
+          .frame(width: 78)
+          .focused($focusedField, equals: .weight)
+          .accessibilityLabel("Weight in kilograms")
+          .onChange(of: weight) { _, newValue in
+            if newValue < 0 { weight = 0 }
+          }
+        } decrement: {
+          weight = max(0, LoadResolution.roundToStep(weight - weightStepKg, stepKg: weightStepKg))
         } increment: {
-          weight += 2.5
+          weight = LoadResolution.roundToStep(weight + weightStepKg, stepKg: weightStepKg)
         }
-        stepperTile(title: "Reps", value: "\(reps)", unit: "") {
-          reps = max(0, reps - 1)
+        stepperTile(title: "Reps", unit: "") {
+          TextField(
+            "Reps",
+            value: Binding(
+              get: { reps },
+              set: { reps = max(1, $0) }
+            ),
+            format: .number
+          )
+          .keyboardType(.numberPad)
+          .multilineTextAlignment(.trailing)
+          .font(.system(size: 34, weight: .bold, design: .rounded))
+          .monospacedDigit()
+          .frame(width: 56)
+          .focused($focusedField, equals: .reps)
+          .accessibilityLabel("Reps")
+        } decrement: {
+          reps = max(1, reps - 1)
         } increment: {
           reps += 1
         }
       }
     }
 
-    private func stepperTile(
-      title: String, value: String, unit: String, decrement: @escaping () -> Void,
-      increment: @escaping () -> Void
+    private func stepperTile<Value: View>(
+      title: String, unit: String, @ViewBuilder value: () -> Value,
+      decrement: @escaping () -> Void, increment: @escaping () -> Void
     ) -> some View {
       VStack(spacing: 10) {
         Text(title)
           .font(.caption)
           .foregroundStyle(.secondary)
-        HStack(alignment: .firstTextBaseline, spacing: 4) {
-          Text(value)
-            .font(.system(size: 34, weight: .bold, design: .rounded))
-            .monospacedDigit()
+        HStack(alignment: .firstTextBaseline, spacing: 2) {
+          value()
           if !unit.isEmpty {
             Text(unit)
               .font(.subheadline)
@@ -329,34 +419,46 @@ import Foundation
     }
 
     private func completeSet() {
+      focusedField = nil
       if completedAll {
         dismiss()
         return
       }
       guard let exercise = currentExercise, let set = currentSet else { return }
-      if set.targetRestSeconds > 0,
-        let timer = try? RestTimerState(
-          durationSeconds: Double(set.targetRestSeconds),
-          startTimestamp: Date().timeIntervalSinceReferenceDate
-        )
-      {
-        restTimer = timer
+      let hasNextSet = setIndex + 1 < exercise.sets.count
+      let hasNextExercise = exerciseIndex + 1 < session.log.exercises.count
+      model.updateSessionSet(
+        id: session.id, exerciseIndex: exerciseIndex, setIndex: setIndex,
+        weightKg: weight, reps: reps
+      )
+      if hasNextSet || hasNextExercise {
+        if set.targetRestSeconds > 0,
+          let timer = try? RestTimerState(
+            durationSeconds: Double(set.targetRestSeconds),
+            startTimestamp: Date().timeIntervalSinceReferenceDate
+          )
+        {
+          restTimer = timer
+        }
+      } else {
+        restTimer = nil
       }
-      if setIndex + 1 < exercise.sets.count {
+      if hasNextSet {
         setIndex += 1
         let next = exercise.sets[setIndex]
-        weight = next.targetKg
-        reps = next.targetReps
-      } else if exerciseIndex + 1 < session.log.exercises.count {
+        weight = next.actualKg ?? next.targetKg
+        reps = next.actualReps ?? next.targetReps
+      } else if hasNextExercise {
         exerciseIndex += 1
         setIndex = 0
         let nextExercise = session.log.exercises[exerciseIndex]
         if let next = nextExercise.sets.first {
-          weight = next.targetKg
-          reps = next.targetReps
+          weight = next.actualKg ?? next.targetKg
+          reps = next.actualReps ?? next.targetReps
         }
       } else {
         completedAll = true
+        model.completeSession(id: session.id)
       }
     }
 
@@ -415,6 +517,7 @@ import Foundation
   struct RestRingView: View {
     let timer: RestTimerState?
     let nextText: String
+    var idleTitle: String = "Ready"
     let onSkip: () -> Void
 
     var body: some View {
@@ -423,6 +526,7 @@ import Foundation
           timer: timer,
           now: context.date.timeIntervalSinceReferenceDate,
           nextText: nextText,
+          idleTitle: idleTitle,
           onSkip: onSkip
         )
       }
@@ -433,6 +537,7 @@ import Foundation
     let timer: RestTimerState?
     let now: Double
     let nextText: String
+    let idleTitle: String
     let onSkip: () -> Void
 
     private var snapshot: TimerSnapshot? {
@@ -445,14 +550,19 @@ import Foundation
 
     private var progress: Double {
       guard let timer else { return 0 }
-      let start = timer.endTimestamp - timer.durationSeconds
-      let elapsed = now - start
-      return min(1, max(0, elapsed / timer.durationSeconds))
+      // Depletes downward like Apple's timer: full ring at start, empty at end.
+      return min(1, max(0, remaining / timer.durationSeconds))
     }
 
     private var isActive: Bool {
       guard let snapshot else { return false }
       return !snapshot.isFinished
+    }
+
+    private var ringTitle: String {
+      guard let timer else { return idleTitle }
+      if timer.snapshot(at: now).isFinished { return "Rest complete" }
+      return "Rest"
     }
 
     var body: some View {
@@ -462,7 +572,7 @@ import Foundation
             .stroke(Color(.systemGray5), lineWidth: 10)
           Circle()
             .trim(from: 0, to: progress)
-            .stroke(Color.accentColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+            .stroke(Color.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round))
             .rotationEffect(.degrees(-90))
           Text(ShellFormatting.elapsedText(seconds: remaining))
             .font(.title2.weight(.bold))
@@ -471,7 +581,7 @@ import Foundation
         .frame(width: 112, height: 112)
 
         VStack(alignment: .leading, spacing: 6) {
-          Text("Rest")
+          Text(ringTitle)
             .font(.title3.weight(.semibold))
           Text(nextText)
             .font(.subheadline)

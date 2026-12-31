@@ -42,19 +42,57 @@ enum PlanEditing {
   }
 
   static func starterPlan(named name: String) -> Plan {
-    let exercise = Exercise(
-      lift: "Back Squat",
-      sets: [
-        SetPrescription(load: .absoluteKg(60), reps: 8, restSeconds: 180),
-        SetPrescription(load: .absoluteKg(65), reps: 8, restSeconds: 180),
-        SetPrescription(load: .absoluteKg(70), reps: 8, restSeconds: 180),
-      ]
-    )
-    let days = [TrainingDay(name: "Day 1", exercises: [exercise])]
-    let weeks = (1...4).map { number in
-      PlanWeek(number: number, block: "Hypertrophy", days: days)
+    makePlan(
+      named: name, exercises: ["Back Squat"], blocks: 1, weeksPerBlock: 4, daysPerWeek: 1)
+  }
+
+  /// Low-click plan creation: asks for exercise names plus block, week and
+  /// days-per-week counts and expands them into a complete editable plan.
+  static func makePlan(
+    named rawName: String,
+    exercises rawExercises: [String],
+    blocks: Int,
+    weeksPerBlock: Int,
+    daysPerWeek: Int
+  ) -> Plan {
+    let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+    let exerciseNames = rawExercises
+      .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+      .filter { !$0.isEmpty }
+    let names = exerciseNames.isEmpty ? ["Exercise"] : exerciseNames
+    let safeBlocks = max(1, blocks)
+    let safeWeeks = max(1, weeksPerBlock)
+    let safeDays = max(1, daysPerWeek)
+
+    var references: [String: Double] = [:]
+    let exercises = names.map { lift -> Exercise in
+      references[lift] = 100
+      var exercise = Exercise(
+        lift: lift,
+        sets: (0..<3).map { _ in
+          SetPrescription(
+            load: .percentOfReference(lift: lift, percent: 70),
+            reps: 8,
+            restSeconds: 180
+          )
+        }
+      )
+      exercise.restSeconds = .fixed(180)
+      return exercise
     }
-    return Plan(name: name, weeks: weeks)
+    let days = (1...safeDays).map { dayNumber in
+      TrainingDay(name: "Day \(dayNumber)", exercises: exercises)
+    }
+    var weeks: [PlanWeek] = []
+    var weekNumber = 1
+    for blockIndex in 1...safeBlocks {
+      let blockName = "Block \(blockIndex)"
+      for _ in 0..<safeWeeks {
+        weeks.append(PlanWeek(number: weekNumber, block: blockName, days: days))
+        weekNumber += 1
+      }
+    }
+    return Plan(name: name.isEmpty ? "Plan" : name, references: references, weeks: weeks)
   }
 
   static func starterExercise() -> Exercise {
@@ -153,6 +191,22 @@ enum PlanEditing {
     exercise.setCount = .fixed(exercise.sets.count)
   }
 
+  /// Updates one set's load and reps. Reps are editable per set and never
+  /// overwrite the other sets' reps.
+  static func updateSet(
+    in exercise: inout Exercise,
+    at setIndex: Int,
+    load: LoadBasis,
+    reps: Int
+  ) {
+    guard exercise.sets.indices.contains(setIndex) else { return }
+    exercise.sets[setIndex].load = load
+    exercise.sets[setIndex].reps = .fixed(max(1, reps))
+    exercise.setCount = .fixed(exercise.sets.count)
+  }
+
+  /// Legacy signature kept for callers that still pass rest: rest is now an
+  /// exercise-level setting, so this applies it to the whole exercise.
   static func updateSet(
     in exercise: inout Exercise,
     at setIndex: Int,
@@ -160,16 +214,111 @@ enum PlanEditing {
     reps: Int,
     restSeconds: Int
   ) {
-    guard exercise.sets.indices.contains(setIndex) else { return }
-    let safeReps = max(1, reps)
-    let safeRest = max(0, restSeconds)
-    // One shared rep count per exercise: editing reps updates every set.
+    updateSet(in: &exercise, at: setIndex, load: load, reps: reps)
+    setRest(seconds: restSeconds, in: &exercise)
+  }
+
+  /// Rest is per exercise: sets the exercise-level rest and keeps legacy set
+  /// rest fields in sync for validation/import compatibility.
+  static func setRest(seconds: Int, in exercise: inout Exercise) {
+    let safeRest: IntPrescription = .fixed(max(0, seconds))
+    exercise.restSeconds = safeRest
     for index in exercise.sets.indices {
-      exercise.sets[index].reps = .fixed(safeReps)
+      exercise.sets[index].restSeconds = safeRest
     }
-    exercise.sets[setIndex].load = load
-    exercise.sets[setIndex].restSeconds = .fixed(safeRest)
-    exercise.setCount = .fixed(exercise.sets.count)
+  }
+
+  static func setWeightStep(kg: Double, in exercise: inout Exercise) {
+    let step = kg > 0 ? kg : 0.5
+    exercise.weightStepKg = step
+  }
+
+  /// Ensures an exercise has a positive 1RM reference entry when the user edits
+  /// it as a percentage of 1RM.
+  static func setReference(in plan: inout Plan, for lift: String, kg: Double) {
+    let trimmed = lift.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    plan.references[trimmed] = max(0, kg)
+  }
+
+  static func renamePlan(_ plan: inout Plan, to rawName: String) {
+    let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !name.isEmpty else { return }
+    plan.name = name
+  }
+
+  /// Renames one exercise occurrence, moves its percent-of-1RM bases to the new
+  /// lift name and carries the reference when no other exercise uses the old name.
+  static func renameExercise(
+    in plan: inout Plan,
+    weekNumber: Int,
+    dayName: String,
+    exerciseIndex: Int,
+    to rawName: String
+  ) {
+    let newName = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !newName.isEmpty,
+      let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
+      let dayIndex = plan.weeks[weekIndex].days.firstIndex(where: { $0.name == dayName }),
+      plan.weeks[weekIndex].days[dayIndex].exercises.indices.contains(exerciseIndex)
+    else { return }
+    let oldName = plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex].lift
+    guard oldName != newName else { return }
+    var exercise = plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex]
+    exercise.lift = newName
+    for index in exercise.sets.indices {
+      if case .percentOfReference(let lift, let percent) = exercise.sets[index].load,
+        lift == oldName
+      {
+        exercise.sets[index].load = .percentOfReference(lift: newName, percent: percent)
+      }
+    }
+    plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex] = exercise
+    let oldStillUsed = plan.weeks.contains { week in
+      week.days.contains { day in
+        day.exercises.contains { $0.lift == oldName }
+      }
+    }
+    if plan.references[newName] == nil, let oldReference = plan.references[oldName] {
+      plan.references[newName] = oldReference
+    }
+    if !oldStillUsed {
+      plan.references.removeValue(forKey: oldName)
+    }
+  }
+
+  static func renameBlock(in plan: inout Plan, blockIndex: Int, to rawName: String) {
+    let trimmed = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return }
+    let allBlocks = blocks(in: plan)
+    guard allBlocks.indices.contains(blockIndex) else { return }
+    let weekNumbers = Set(allBlocks[blockIndex].weeks.map(\.number))
+    for index in plan.weeks.indices where weekNumbers.contains(plan.weeks[index].number) {
+      plan.weeks[index].block = trimmed
+    }
+  }
+
+  static func deleteBlock(in plan: inout Plan, blockIndex: Int) {
+    let allBlocks = blocks(in: plan)
+    guard allBlocks.indices.contains(blockIndex) else { return }
+    let weekNumbers = Set(allBlocks[blockIndex].weeks.map(\.number))
+    plan.weeks.removeAll { weekNumbers.contains($0.number) }
+    normalizeWeekNumbers(&plan)
+  }
+
+  static func deleteWeek(in plan: inout Plan, weekNumber: Int) {
+    guard let index = plan.weeks.firstIndex(where: { $0.number == weekNumber }) else { return }
+    plan.weeks.remove(at: index)
+    normalizeWeekNumbers(&plan)
+  }
+
+  static func deleteDay(
+    in plan: inout Plan, weekNumber: Int, dayName: String
+  ) {
+    guard let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
+      let dayIndex = plan.weeks[weekIndex].days.firstIndex(where: { $0.name == dayName })
+    else { return }
+    plan.weeks[weekIndex].days.remove(at: dayIndex)
   }
 
   static func nextDay(after log: SessionLog?, in plan: Plan) -> (week: PlanWeek, day: TrainingDay)? {

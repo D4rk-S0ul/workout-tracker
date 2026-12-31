@@ -19,7 +19,23 @@ enum ShellFormatting {
       return "\(numberText(percent))% total"
     case .bodyweight:
       return "Bodyweight"
+    case .bodyweightPlusAdded(let addedKg):
+      let sign = addedKg >= 0 ? "+" : "−"
+      return "Bodyweight \(sign) \(numberText(abs(addedKg))) kg"
     }
+  }
+
+  /// Viewing a plan shows the resolved actual kilograms for %1RM loads.
+  static func resolvedLoadText(
+    _ basis: LoadBasis, references: [String: Double], roundingStepKg: Double = 0.5
+  ) -> String {
+    if case .percentOfReference(let lift, let percent) = basis,
+      let reference = references[lift]
+    {
+      let kg = LoadResolution.roundToStep(percent / 100 * reference, stepKg: roundingStepKg)
+      return "\(numberText(kg)) kg"
+    }
+    return loadText(basis)
   }
 
   static func restText(seconds: Int) -> String {
@@ -30,6 +46,15 @@ enum ShellFormatting {
       return "\(String(format: "%.1f", minutes)) min"
     }
     return "\(seconds) s"
+  }
+
+  static func restText(_ prescription: IntPrescription) -> String {
+    switch prescription {
+    case .fixed(let seconds):
+      return restText(seconds: seconds)
+    case .range(let range):
+      return "\(restText(seconds: range.lower))–\(restText(seconds: range.upper))"
+    }
   }
 
   static func fixedRepsText(_ sets: [SetPrescription]) -> String? {
@@ -55,14 +80,25 @@ enum ShellFormatting {
     return "varied reps"
   }
 
-  static func loadSummary(_ sets: [SetPrescription]) -> String {
+  static func loadSummary(
+    _ sets: [SetPrescription],
+    references: [String: Double] = [:],
+    roundingStepKg: Double = 0.5
+  ) -> String {
     guard let first = sets.first else { return "No load" }
     if sets.dropFirst().allSatisfy({ $0.load == first.load }) {
-      return loadText(first.load)
+      return resolvedLoadText(first.load, references: references, roundingStepKg: roundingStepKg)
     }
     let kgs = sets.compactMap { set -> Double? in
-      if case .absoluteKg(let kg) = set.load { return kg }
-      return nil
+      switch set.load {
+      case .absoluteKg(let kg):
+        return kg
+      case .percentOfReference(let lift, let percent):
+        guard let reference = references[lift] else { return nil }
+        return LoadResolution.roundToStep(percent / 100 * reference, stepKg: roundingStepKg)
+      default:
+        return nil
+      }
     }
     if kgs.count == sets.count, let low = kgs.min(), let high = kgs.max() {
       return "\(numberText(low))–\(numberText(high)) kg"
@@ -70,14 +106,13 @@ enum ShellFormatting {
     return "Varies"
   }
 
-  static func restSummary(_ sets: [SetPrescription]) -> String {
-    guard let first = sets.first else { return "no rest" }
-    if sets.dropFirst().allSatisfy({ $0.restSeconds == first.restSeconds }),
-      case .fixed(let seconds) = first.restSeconds
-    {
+  static func restSummary(_ exercise: Exercise) -> String {
+    switch exercise.effectiveRestSeconds {
+    case .fixed(let seconds):
       return "\(restText(seconds: seconds)) rest"
+    case .range(let range):
+      return "\(restText(seconds: range.lower))–\(restText(seconds: range.upper)) rest"
     }
-    return "varied rest"
   }
 
   static func setCount(_ exercise: Exercise) -> Int {
@@ -88,7 +123,7 @@ enum ShellFormatting {
   }
 
   /// "3 sets · 8 reps · 92.5 kg · 3 min rest" — the Today / session summary.
-  static func exerciseSummary(_ exercise: Exercise) -> String {
+  static func exerciseSummary(_ exercise: Exercise, references: [String: Double] = [:]) -> String {
     let sets = exercise.sets
     let count = sets.isEmpty ? setCount(exercise) : sets.count
     var parts = ["\(count) set\(count == 1 ? "" : "s")"]
@@ -98,15 +133,20 @@ enum ShellFormatting {
       parts.append("varied reps")
     }
     if !sets.isEmpty {
-      let load = loadSummary(sets)
+      let load = loadSummary(
+        sets, references: references, roundingStepKg: exercise.weightStepKg)
       if load != "Varies" { parts.append(load) }
-      let rest = restSummary(sets)
-      if rest != "varied rest" { parts.append(rest) }
     }
+    parts.append(restSummary(exercise))
     return parts.joined(separator: " · ")
   }
 
-  static func setSummary(_ set: SetPrescription) -> String {
+  /// A set's reps and load only; rest is shown once per exercise.
+  static func setSummary(
+    _ set: SetPrescription,
+    references: [String: Double] = [:],
+    roundingStepKg: Double = 0.5
+  ) -> String {
     var parts: [String] = []
     switch set.reps {
     case .fixed(let reps):
@@ -114,13 +154,8 @@ enum ShellFormatting {
     case .range(let range):
       parts.append("\(range.lower)–\(range.upper) reps")
     }
-    parts.append(loadText(set.load))
-    switch set.restSeconds {
-    case .fixed(let seconds):
-      parts.append(restText(seconds: seconds))
-    case .range(let range):
-      parts.append("\(range.lower)–\(range.upper) s")
-    }
+    parts.append(
+      resolvedLoadText(set.load, references: references, roundingStepKg: roundingStepKg))
     return parts.joined(separator: " · ")
   }
 
@@ -174,6 +209,46 @@ enum ShellFormatting {
 
   static func percentText(_ value: Double) -> String {
     "\(numberText(value))%"
+  }
+
+  static func timeText(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.dateFormat = "HH:mm"
+    return formatter.string(from: date)
+  }
+
+  static func setLogCell(_ set: SetLog) -> String {
+    "\(numberText(set.targetKg)) kg × \(set.targetReps)"
+  }
+
+  /// Percent of 1RM shown in the plan editor for a set's load basis.
+  static func percentOfReference(
+    for load: LoadBasis, lift: String, references: [String: Double]
+  ) -> Double {
+    switch load {
+    case .percentOfReference(let basisLift, let percent):
+      return basisLift == lift ? percent : percent
+    case .absoluteKg(let kg):
+      guard let reference = references[lift], reference > 0 else { return 0 }
+      return kg / reference * 100
+    default:
+      return 0
+    }
+  }
+
+  static func resolvedKg(
+    for load: LoadBasis, references: [String: Double], roundingStepKg: Double = 0.5
+  ) -> Double? {
+    switch load {
+    case .absoluteKg(let kg):
+      return kg
+    case .percentOfReference(let lift, let percent):
+      guard let reference = references[lift] else { return nil }
+      return LoadResolution.roundToStep(percent / 100 * reference, stepKg: roundingStepKg)
+    default:
+      return nil
+    }
   }
 
   static func sessionCountText(_ count: Int) -> String {

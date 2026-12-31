@@ -24,9 +24,9 @@ import Foundation
     @State private var selectedBlockIndex = 0
     @State private var selectedWeekNumber: Int?
     @State private var showingNewPlan = false
-    @State private var newPlanName = ""
     @State private var showingAddBlock = false
     @State private var newBlockName = ""
+    @State private var isEditingPlan = false
 
     private var blocks: [PlanBlock] {
       guard let plan = model.activePlan?.plan else { return [] }
@@ -56,8 +56,8 @@ import Foundation
     var body: some View {
       NavigationStack {
         Group {
-          if let stored = model.activePlan, let plan = Optional(stored.plan) {
-            planList(stored: stored, plan: plan)
+          if let stored = model.activePlan {
+            planList(stored: stored, plan: stored.plan)
           } else if model.isLoading {
             ProgressView()
           } else {
@@ -67,6 +67,11 @@ import Foundation
         .navigationTitle("Plan")
         .toolbar {
           ToolbarItemGroup(placement: .topBarTrailing) {
+            if model.activePlan != nil {
+              Button(isEditingPlan ? "Done" : "Edit") {
+                isEditingPlan.toggle()
+              }
+            }
             NavigationLink {
               ArchivedPlansView(model: model)
             } label: {
@@ -76,7 +81,6 @@ import Foundation
 
             Menu {
               Button {
-                newPlanName = ""
                 showingNewPlan = true
               } label: {
                 Label("New Plan", systemImage: "doc.badge.plus")
@@ -102,18 +106,12 @@ import Foundation
             .accessibilityLabel("Add")
           }
         }
-        .alert("New Plan", isPresented: $showingNewPlan) {
-          TextField("Plan name", text: $newPlanName)
-          Button("Create") {
-            let name = newPlanName
-            newPlanName = ""
-            model.createPlan(named: name)
+        .sheet(isPresented: $showingNewPlan) {
+          NewPlanSheet(model: model) {
             selectedBlockIndex = 0
             selectedWeekNumber = nil
+            isEditingPlan = false
           }
-          Button("Cancel", role: .cancel) { newPlanName = "" }
-        } message: {
-          Text("Name the plan to create it.")
         }
         .alert("Add Block", isPresented: $showingAddBlock) {
           TextField("Block name", text: $newBlockName)
@@ -135,13 +133,14 @@ import Foundation
         .onChange(of: model.activePlan?.id) { _, _ in
           selectedBlockIndex = 0
           selectedWeekNumber = nil
+          isEditingPlan = false
         }
       }
     }
 
     private var emptyState: some View {
       VStack(spacing: 14) {
-        Image(systemName: "square.stack.3d.up")
+        Image(systemName: "list.bullet.rectangle")
           .font(.system(size: 44))
           .foregroundStyle(.secondary)
         Text("No active plan")
@@ -151,7 +150,6 @@ import Foundation
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
         Button("Add Plan") {
-          newPlanName = ""
           showingNewPlan = true
         }
         .buttonStyle(.borderedProminent)
@@ -163,24 +161,25 @@ import Foundation
     private func planList(stored: StoredPlan, plan: Plan) -> some View {
       List {
         Section {
-          VStack(alignment: .leading, spacing: 2) {
+          if isEditingPlan {
+            EditableNameField("Plan name", value: plan.name) { newName in
+              model.renamePlan(id: stored.id, to: newName)
+            }
+            .font(.headline)
+          } else {
             Text(plan.name)
               .font(.headline)
-            Text(ShellFormatting.planSummary(plan))
-              .font(.subheadline)
-              .foregroundStyle(.secondary)
           }
-          .padding(.vertical, 2)
-          NavigationLink {
-            PlanOptionsView(model: model, planID: stored.id)
-          } label: {
-            HStack {
-              Text("Supersets")
-              Spacer()
-              Text(model.supersetsAllowed(for: stored.id) ? "Allowed" : "Not allowed")
-                .foregroundStyle(.secondary)
-            }
-          }
+          Text(ShellFormatting.planSummary(plan))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+          Toggle(
+            "Allow Supersets",
+            isOn: Binding(
+              get: { model.supersetsAllowed(for: stored.id) },
+              set: { model.setSupersetsAllowed($0, for: stored.id) }
+            )
+          )
         } header: {
           Text("Active Plan")
         }
@@ -200,28 +199,77 @@ import Foundation
             weekStrip
               .listRowBackground(Color.clear)
               .listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 6, trailing: 0))
+
+            if isEditingPlan, let block = selectedBlock {
+              HStack {
+                EditableNameField("Block name", value: block.name) { newName in
+                  model.renameBlock(
+                    planID: stored.id, blockIndex: block.index, name: newName)
+                }
+                Button(role: .destructive) {
+                  model.deleteBlock(planID: stored.id, blockIndex: block.index)
+                  selectedBlockIndex = 0
+                  selectedWeekNumber = nil
+                } label: {
+                  Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Delete Block")
+              }
+            }
+            if isEditingPlan, let week = selectedWeek {
+              HStack {
+                Text("Delete selected week (W\(week.number))")
+                  .font(.subheadline)
+                  .foregroundStyle(.secondary)
+                Spacer()
+                Button(role: .destructive) {
+                  model.deleteWeek(planID: stored.id, weekNumber: week.number)
+                  selectedWeekNumber = nil
+                } label: {
+                  Image(systemName: "trash")
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Delete Week \(week.number)")
+              }
+            }
           }
 
-          if let block = selectedBlock, let week = selectedWeek {
+          if let week = selectedWeek {
             Section {
               ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
-                NavigationLink {
-                  DayEditorView(
-                    model: model, planID: stored.id, weekNumber: week.number, dayName: day.name
-                  )
-                } label: {
-                  VStack(alignment: .leading, spacing: 2) {
-                    Text(day.name)
-                    Text(ShellFormatting.daySummary(day))
-                      .font(.caption)
-                      .foregroundStyle(.secondary)
+                HStack {
+                  NavigationLink {
+                    DayEditorView(
+                      model: model, planID: stored.id, weekNumber: week.number, dayName: day.name,
+                      initialEditing: isEditingPlan
+                    )
+                  } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                      Text(day.name)
+                      Text(ShellFormatting.daySummary(day))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                  }
+                  if isEditingPlan {
+                    Button(role: .destructive) {
+                      model.deleteDay(
+                        planID: stored.id, weekNumber: week.number, dayName: day.name)
+                    } label: {
+                      Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Delete \(day.name)")
                   }
                 }
               }
-              Button {
-                model.addDay(planID: stored.id, weekNumber: week.number)
-              } label: {
-                Label("Add Day", systemImage: "plus")
+              if isEditingPlan {
+                Button {
+                  model.addDay(planID: stored.id, weekNumber: week.number)
+                } label: {
+                  Label("Add Day", systemImage: "plus")
+                }
               }
             } header: {
               HStack {
@@ -230,7 +278,6 @@ import Foundation
                 Text("\(week.days.count) day\(week.days.count == 1 ? "" : "s")")
               }
             }
-            let _ = block
           }
         }
       }
@@ -261,7 +308,7 @@ import Foundation
                   .padding(.horizontal, 18)
                   .padding(.vertical, 8)
                   .background(
-                    active ? Color.accentColor : Color(.secondarySystemGroupedBackground),
+                    active ? Color.orange : Color(.secondarySystemGroupedBackground),
                     in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                   )
               }
@@ -271,6 +318,8 @@ import Foundation
         }
         .padding(.horizontal, 2)
       }
+      .defaultScrollAnchor(.center)
+      .frame(maxWidth: .infinity)
     }
 
     private func addWeek(toPlanID planID: UUID) {
@@ -279,36 +328,6 @@ import Foundation
       if updatedBlocks.indices.contains(safeBlockIndex) {
         selectedWeekNumber = updatedBlocks[safeBlockIndex].weeks.last?.number
       }
-    }
-  }
-
-  // MARK: - Plan options
-
-  struct PlanOptionsView: View {
-    @ObservedObject var model: AppShellModel
-    let planID: UUID
-
-    private var allowedBinding: Binding<Bool> {
-      Binding(
-        get: { model.supersetsAllowed(for: planID) },
-        set: { model.setSupersetsAllowed($0, for: planID) }
-      )
-    }
-
-    var body: some View {
-      List {
-        Section {
-          Toggle("Allow supersets", isOn: allowedBinding)
-        } header: {
-          Text("Supersets")
-        } footer: {
-          Text(
-            "When off, supersets cannot be grouped in the day editor or added during a session."
-          )
-        }
-      }
-      .navigationTitle("Plan Options")
-      .navigationBarTitleDisplayMode(.inline)
     }
   }
 

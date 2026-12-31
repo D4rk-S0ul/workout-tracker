@@ -169,9 +169,26 @@ import Foundation
     // MARK: - Plan lifecycle
 
     func createPlan(named rawName: String) {
+      createPlan(
+        named: rawName, exercises: [], blocks: 1, weeksPerBlock: 4, daysPerWeek: 1)
+    }
+
+    func createPlan(
+      named rawName: String,
+      exercises: [String],
+      blocks: Int,
+      weeksPerBlock: Int,
+      daysPerWeek: Int
+    ) {
       let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
       guard !name.isEmpty else { return }
-      let plan = PlanEditing.starterPlan(named: name)
+      let plan = PlanEditing.makePlan(
+        named: name,
+        exercises: exercises,
+        blocks: blocks,
+        weeksPerBlock: weeksPerBlock,
+        daysPerWeek: daysPerWeek
+      )
       let id = UUID()
       if let old = activePlanID { archivedPlanIDs.insert(old) }
       activePlanID = id
@@ -182,6 +199,10 @@ import Foundation
       plans = sortedPlans(updated)
       persistPreferences()
       persistPlan(plan, id: id)
+    }
+
+    func renamePlan(id: UUID, to name: String) {
+      updatePlan(id: id) { PlanEditing.renamePlan(&$0, to: name) }
     }
 
     func archiveActivePlan() {
@@ -294,7 +315,7 @@ import Foundation
 
     func updateSet(
       planID: UUID, weekNumber: Int, dayName: String, exerciseIndex: Int, setIndex: Int,
-      load: LoadBasis, reps: Int, restSeconds: Int
+      load: LoadBasis, reps: Int
     ) {
       updatePlan(id: planID) { plan in
         guard let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
@@ -303,9 +324,57 @@ import Foundation
         else { return }
         PlanEditing.updateSet(
           in: &plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex],
-          at: setIndex, load: load, reps: reps, restSeconds: restSeconds
+          at: setIndex, load: load, reps: reps
         )
       }
+    }
+
+    func setExerciseRest(
+      planID: UUID, weekNumber: Int, dayName: String, exerciseIndex: Int, seconds: Int
+    ) {
+      updatePlan(id: planID) { plan in
+        guard let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
+          let dayIndex = plan.weeks[weekIndex].days.firstIndex(where: { $0.name == dayName }),
+          plan.weeks[weekIndex].days[dayIndex].exercises.indices.contains(exerciseIndex)
+        else { return }
+        PlanEditing.setRest(
+          seconds: seconds,
+          in: &plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex]
+        )
+      }
+    }
+
+    func setExerciseWeightStep(
+      planID: UUID, weekNumber: Int, dayName: String, exerciseIndex: Int, kg: Double
+    ) {
+      updatePlan(id: planID) { plan in
+        guard let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
+          let dayIndex = plan.weeks[weekIndex].days.firstIndex(where: { $0.name == dayName }),
+          plan.weeks[weekIndex].days[dayIndex].exercises.indices.contains(exerciseIndex)
+        else { return }
+        PlanEditing.setWeightStep(
+          kg: kg, in: &plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex])
+      }
+    }
+
+    func setReference(planID: UUID, lift: String, kg: Double) {
+      updatePlan(id: planID) { PlanEditing.setReference(in: &$0, for: lift, kg: kg) }
+    }
+
+    func renameBlock(planID: UUID, blockIndex: Int, name: String) {
+      updatePlan(id: planID) { PlanEditing.renameBlock(in: &$0, blockIndex: blockIndex, to: name) }
+    }
+
+    func deleteBlock(planID: UUID, blockIndex: Int) {
+      updatePlan(id: planID) { PlanEditing.deleteBlock(in: &$0, blockIndex: blockIndex) }
+    }
+
+    func deleteWeek(planID: UUID, weekNumber: Int) {
+      updatePlan(id: planID) { PlanEditing.deleteWeek(in: &$0, weekNumber: weekNumber) }
+    }
+
+    func deleteDay(planID: UUID, weekNumber: Int, dayName: String) {
+      updatePlan(id: planID) { PlanEditing.deleteDay(in: &$0, weekNumber: weekNumber, dayName: dayName) }
     }
 
     func deleteSet(
@@ -332,11 +401,10 @@ import Foundation
         .exercises[safe: exerciseIndex]?.lift
       guard oldName != trimmed else { return }
       updatePlan(id: planID) { plan in
-        guard let weekIndex = plan.weeks.firstIndex(where: { $0.number == weekNumber }),
-          let dayIndex = plan.weeks[weekIndex].days.firstIndex(where: { $0.name == dayName }),
-          plan.weeks[weekIndex].days[dayIndex].exercises.indices.contains(exerciseIndex)
-        else { return }
-        plan.weeks[weekIndex].days[dayIndex].exercises[exerciseIndex].lift = trimmed
+        PlanEditing.renameExercise(
+          in: &plan, weekNumber: weekNumber, dayName: dayName,
+          exerciseIndex: exerciseIndex, to: trimmed
+        )
       }
       if let oldName, var links = supersetLinksByPlan[planID] {
         links = links.map { link in
@@ -398,14 +466,63 @@ import Foundation
       persistSettings()
     }
 
+    func setDefaultRestSeconds(_ seconds: Int) {
+      settings.defaultRestSeconds = max(0, seconds)
+      persistSettings()
+    }
+
+    func setCountdownSeconds(_ seconds: Int) {
+      settings.countdownSeconds = max(0, seconds)
+      persistSettings()
+    }
+
+    func setSoundCuesEnabled(_ enabled: Bool) {
+      settings.soundCuesEnabled = enabled
+      persistSettings()
+    }
+
+    func setHapticCuesEnabled(_ enabled: Bool) {
+      settings.hapticCuesEnabled = enabled
+      persistSettings()
+    }
+
+    func setRoundingStepKg(_ kg: Double) {
+      settings.roundingStepKg = kg > 0 ? kg : 0.5
+      persistSettings()
+    }
+
+    @discardableResult
+    func recordBodyWeight(_ kg: Double, at date: Date = Date()) -> Bool {
+      guard settings.recordBodyWeight(kg, at: date) else { return false }
+      persistSettings()
+      return true
+    }
+
+    func restartPlanCycle(id: UUID) {
+      updatePlan(id: id) { plan in
+        guard let restarted = try? PlanCycle.restart(plan) else { return }
+        plan = restarted
+      }
+    }
+
     // MARK: - Sessions
 
     func startSession(for stored: StoredPlan, weekNumber: Int, dayName: String) -> ActiveSession? {
-      let context = LoadContext(references: stored.plan.references, bodyweightKg: 0)
+      let bodyweight = settings.latestBodyWeightKg ?? 0
+      let context = LoadContext(
+        references: stored.plan.references,
+        bodyweightKg: bodyweight,
+        totalLoadReferenceLifts: stored.plan.totalLoadReferenceLifts,
+        referenceBodyweightByLift: stored.plan.totalLoadReferenceBodyweights
+      )
+      let planLogs = logs.filter { $0.planID == stored.id }
       do {
         let log = try SessionLog.start(
           plan: stored.plan, planID: stored.id, weekNumber: weekNumber, dayName: dayName,
-          context: context
+          context: context,
+          roundingStepKg: settings.roundingStepKg,
+          settings: settings,
+          logs: planLogs
         )
         logs.append(log)
         persistLog(log)
@@ -414,6 +531,30 @@ import Foundation
         alertMessage = "Could not start the session: \(error)"
         return nil
       }
+    }
+
+    /// Records the weight/reps actually completed for one set of an in-progress
+    /// session. Target snapshots are immutable; only actuals are filled in.
+    func updateSessionSet(
+      id: UUID, exerciseIndex: Int, setIndex: Int, weightKg: Double, reps: Int
+    ) {
+      guard let logIndex = logs.firstIndex(where: { $0.id == id }) else { return }
+      logs[logIndex].recordSet(
+        exerciseIndex: exerciseIndex,
+        setIndex: setIndex,
+        actualKg: max(0, weightKg),
+        actualReps: max(1, reps)
+      )
+      persistLog(logs[logIndex])
+    }
+
+    func completeSession(id: UUID, at date: Date = Date()) {
+      guard let index = logs.firstIndex(where: { $0.id == id }),
+        logs[index].completedAt == nil
+      else { return }
+      logs[index].completedAt = date
+      if logs[index].endedAt == nil { logs[index].endedAt = date }
+      persistLog(logs[index])
     }
 
     // MARK: - Persistence helpers

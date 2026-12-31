@@ -18,15 +18,16 @@ import Foundation
         } else {
           TabView(selection: $model.selectedTab) {
             TodayView(model: model)
-              .tabItem { Label("Today", systemImage: "sun.max") }
+              .tabItem { Label("Today", systemImage: "calendar") }
               .tag(AppTab.today)
             LogView(model: model)
-              .tabItem { Label("Log", systemImage: "list.bullet.rectangle") }
+              .tabItem { Label("Log", systemImage: "list.bullet") }
               .tag(AppTab.log)
             PlanView(model: model)
-              .tabItem { Label("Plan", systemImage: "square.stack.3d.up") }
+              .tabItem { Label("Plan", systemImage: "list.bullet.rectangle") }
               .tag(AppTab.plan)
           }
+          .tint(.orange)
           .alert(
             "Something went wrong",
             isPresented: Binding(

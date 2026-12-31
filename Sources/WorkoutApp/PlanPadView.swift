@@ -14,9 +14,9 @@ import Foundation
     @State private var selectedWeekNumber: Int?
     @State private var selectedDayName: String?
     @State private var showingNewPlan = false
-    @State private var newPlanName = ""
     @State private var showingAddBlock = false
     @State private var newBlockName = ""
+    @State private var isEditingPlan = false
     @State private var columnVisibility = NavigationSplitViewVisibility.all
 
     private var plan: Plan? {
@@ -67,17 +67,11 @@ import Foundation
         detailColumn
       }
       .navigationSplitViewStyle(.balanced)
-      .alert("New Plan", isPresented: $showingNewPlan) {
-        TextField("Plan name", text: $newPlanName)
-        Button("Create") {
-          let name = newPlanName
-          newPlanName = ""
-          model.createPlan(named: name)
+      .sheet(isPresented: $showingNewPlan) {
+        NewPlanSheet(model: model) {
           resetSelection()
+          isEditingPlan = false
         }
-        Button("Cancel", role: .cancel) { newPlanName = "" }
-      } message: {
-        Text("Name the plan to create it.")
       }
       .alert("Add Block", isPresented: $showingAddBlock) {
         TextField("Block name", text: $newBlockName)
@@ -104,47 +98,82 @@ import Foundation
       List {
         if let stored = model.activePlan {
           Section {
-            VStack(alignment: .leading, spacing: 2) {
+            if isEditingPlan {
+              EditableNameField("Plan name", value: stored.plan.name) { newName in
+                model.renamePlan(id: stored.id, to: newName)
+              }
+              .font(.headline)
+            } else {
               Text(stored.plan.name)
                 .font(.headline)
-              Text(ShellFormatting.planSummary(stored.plan))
-                .font(.caption)
-                .foregroundStyle(.secondary)
             }
-            NavigationLink {
-              PlanOptionsView(model: model, planID: stored.id)
-            } label: {
-              HStack {
-                Text("Supersets")
-                Spacer()
-                Text(model.supersetsAllowed(for: stored.id) ? "Allowed" : "Not allowed")
-                  .foregroundStyle(.secondary)
-              }
-            }
+            Text(ShellFormatting.planSummary(stored.plan))
+              .font(.caption)
+              .foregroundStyle(.secondary)
+            Toggle(
+              "Allow Supersets",
+              isOn: Binding(
+                get: { model.supersetsAllowed(for: stored.id) },
+                set: { model.setSupersetsAllowed($0, for: stored.id) }
+              )
+            )
           } header: {
             Text("Active Plan")
           }
 
           ForEach(blocks) { block in
             Section {
+              if isEditingPlan {
+                HStack {
+                  EditableNameField("Block name", value: block.name) { newName in
+                    model.renameBlock(
+                      planID: stored.id, blockIndex: block.index, name: newName)
+                  }
+                  .font(.subheadline.weight(.semibold))
+                  Button(role: .destructive) {
+                    model.deleteBlock(planID: stored.id, blockIndex: block.index)
+                    selectedBlockIndex = 0
+                    selectedWeekNumber = nil
+                    selectedDayName = nil
+                  } label: {
+                    Image(systemName: "trash")
+                  }
+                  .buttonStyle(.borderless)
+                  .accessibilityLabel("Delete Block")
+                }
+              }
               ForEach(block.weeks, id: \.number) { week in
-                Button {
-                  selectedBlockIndex = block.index
-                  selectedWeekNumber = week.number
-                  selectedDayName = week.days.first?.name
-                } label: {
-                  HStack {
-                    Text("Week \(week.number)")
-                      .foregroundStyle(.primary)
-                    Spacer()
-                    Text("\(week.days.count) day\(week.days.count == 1 ? "" : "s")")
-                      .font(.caption)
-                      .foregroundStyle(.secondary)
+                HStack {
+                  Button {
+                    selectedBlockIndex = block.index
+                    selectedWeekNumber = week.number
+                    selectedDayName = week.days.first?.name
+                  } label: {
+                    HStack {
+                      Text("Week \(week.number)")
+                        .foregroundStyle(.primary)
+                      Spacer()
+                      Text("\(week.days.count) day\(week.days.count == 1 ? "" : "s")")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                  }
+                  .buttonStyle(.plain)
+                  if isEditingPlan {
+                    Button(role: .destructive) {
+                      model.deleteWeek(planID: stored.id, weekNumber: week.number)
+                      selectedWeekNumber = nil
+                      selectedDayName = nil
+                    } label: {
+                      Image(systemName: "trash")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Delete Week \(week.number)")
                   }
                 }
                 .listRowBackground(
                   selectedWeek?.number == week.number && safeBlockIndex == block.index
-                    ? Color.accentColor.opacity(0.15) : Color.clear
+                    ? Color.orange.opacity(0.15) : Color.clear
                 )
               }
             } header: {
@@ -154,7 +183,7 @@ import Foundation
         } else {
           ContentUnavailableView(
             "No active plan",
-            systemImage: "square.stack.3d.up",
+            systemImage: "list.bullet.rectangle",
             description: Text("Create a plan or activate one from the archive.")
           )
         }
@@ -187,6 +216,11 @@ import Foundation
       .navigationTitle("Plan")
       .toolbar {
         ToolbarItemGroup(placement: .topBarTrailing) {
+          if model.activePlan != nil {
+            Button(isEditingPlan ? "Done" : "Edit") {
+              isEditingPlan.toggle()
+            }
+          }
           NavigationLink {
             ArchivedPlansView(model: model)
           } label: {
@@ -195,7 +229,6 @@ import Foundation
           .accessibilityLabel("Archived Plans")
 
           Button {
-            newPlanName = ""
             showingNewPlan = true
           } label: {
             Image(systemName: "plus")
@@ -222,37 +255,49 @@ import Foundation
             }
             Section {
               ForEach(Array(week.days.enumerated()), id: \.offset) { _, day in
-                Button {
-                  selectedDayName = day.name
-                } label: {
-                  HStack {
-                    VStack(alignment: .leading, spacing: 2) {
-                      Text(day.name)
-                        .foregroundStyle(.primary)
-                      Text(ShellFormatting.daySummary(day))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                HStack {
+                  Button {
+                    selectedDayName = day.name
+                  } label: {
+                    HStack {
+                      VStack(alignment: .leading, spacing: 2) {
+                        Text(day.name)
+                          .foregroundStyle(.primary)
+                        Text(ShellFormatting.daySummary(day))
+                          .font(.caption)
+                          .foregroundStyle(.secondary)
+                      }
+                      Spacer()
+                      if selectedDay?.name == day.name {
+                        Image(systemName: "checkmark")
+                          .foregroundStyle(.tint)
+                      }
                     }
-                    Spacer()
-                    if selectedDay?.name == day.name {
-                      Image(systemName: "checkmark")
-                        .foregroundStyle(.tint)
+                  }
+                  .buttonStyle(.plain)
+                  if isEditingPlan {
+                    Button(role: .destructive) {
+                      model.deleteDay(
+                        planID: stored.id, weekNumber: week.number, dayName: day.name)
+                    } label: {
+                      Image(systemName: "trash")
                     }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Delete \(day.name)")
                   }
                 }
                 .listRowBackground(
-                  selectedDay?.name == day.name ? Color.accentColor.opacity(0.12) : Color.clear
+                  selectedDay?.name == day.name ? Color.orange.opacity(0.12) : Color.clear
                 )
               }
               Button {
-                if let stored = model.activePlan {
-                  model.addDay(planID: stored.id, weekNumber: week.number)
-                  selectedDayName = week.days.last?.name ?? selectedDayName
-                  if let updated = model.plans.first(where: { $0.id == stored.id })?
-                    .plan.weeks.first(where: { $0.number == week.number })?.days.last?.name
-                  {
-                    selectedDayName = updated
-                  }
+                let previousNames = Set(week.days.map(\.name))
+                model.addDay(planID: stored.id, weekNumber: week.number)
+                if let updatedDays = model.plans.first(where: { $0.id == stored.id })?
+                  .plan.weeks.first(where: { $0.number == week.number })?.days,
+                  let added = updatedDays.last(where: { !previousNames.contains($0.name) })
+                {
+                  selectedDayName = added.name
                 }
               } label: {
                 Label("Add Day", systemImage: "plus")
@@ -277,18 +322,6 @@ import Foundation
       }
       .navigationTitle(selectedWeek.map { "Week \($0.number)" } ?? "Days")
       .navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .topBarTrailing) {
-          if model.activePlan != nil {
-            NavigationLink {
-              ArchivedPlansView(model: model)
-            } label: {
-              Image(systemName: "archivebox")
-            }
-            .accessibilityLabel("Archived Plans")
-          }
-        }
-      }
     }
 
     // MARK: - Detail column
@@ -298,8 +331,10 @@ import Foundation
       if let planID = model.activePlan?.id, let week = selectedWeek, let day = selectedDay {
         NavigationStack {
           DayEditorView(
-            model: model, planID: planID, weekNumber: week.number, dayName: day.name
+            model: model, planID: planID, weekNumber: week.number, dayName: day.name,
+            initialEditing: isEditingPlan
           )
+          .id("\(week.number)-\(day.name)-\(isEditingPlan)")
         }
       } else {
         ContentUnavailableView(
