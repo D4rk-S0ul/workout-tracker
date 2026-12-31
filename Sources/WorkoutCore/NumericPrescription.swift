@@ -75,6 +75,7 @@ public enum PrescriptionField: String, Sendable, Hashable, Equatable {
   case setCount
   case reps
   case restSeconds
+  case durationSeconds
 }
 
 /// Address of a prescription range within a plan.
@@ -84,29 +85,38 @@ public struct PrescriptionLocation: Sendable, Hashable, Equatable {
   public var exerciseIndex: Int
   public var setIndex: Int?
   public var field: PrescriptionField
+  /// Set when the range lives in a plan block's `baseDays` rather than a
+  /// materialized week. Legacy week locations keep `blockIndex == nil`.
+  public var blockIndex: Int?
 
   public init(
     weekIndex: Int,
     dayIndex: Int,
     exerciseIndex: Int,
     setIndex: Int?,
-    field: PrescriptionField
+    field: PrescriptionField,
+    blockIndex: Int? = nil
   ) {
     self.weekIndex = weekIndex
     self.dayIndex = dayIndex
     self.exerciseIndex = exerciseIndex
     self.setIndex = setIndex
     self.field = field
+    self.blockIndex = blockIndex
   }
 
   /// Stable human-readable identifier used in import pick files.
   public var key: String {
-    let prefix =
-      "weeks[\(weekIndex)].days[\(dayIndex)].exercises[\(exerciseIndex)]"
+    let prefix: String
+    if let blockIndex {
+      prefix = "blocks[\(blockIndex)].days[\(dayIndex)].exercises[\(exerciseIndex)]"
+    } else {
+      prefix = "weeks[\(weekIndex)].days[\(dayIndex)].exercises[\(exerciseIndex)]"
+    }
     switch field {
     case .setCount:
       return "\(prefix).setCount"
-    case .reps, .restSeconds:
+    case .reps, .restSeconds, .durationSeconds:
       return "\(prefix).sets[\(setIndex ?? 0)].\(field.rawValue)"
     }
   }

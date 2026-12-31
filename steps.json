@@ -189,6 +189,12 @@
           "tier": 1,
           "source": "device session on user's iPhone (xtool dev run --usb, RC=0, install+verify 100%; verdict in step 5.1)",
           "outcome": "Stage-0 shell opened, plan created and navigated list -> plan detail; verdict CHANGED. Stage-1 input: bottom tab bar, empty-state add button, fix title gap, native plan-name sheet, single active plan vs plans list, Today and edit-plan screens, plan layout scaling for more days/exercises."
+        },
+        {
+          "date": "2026-12-30",
+          "tier": 1,
+          "source": "device session on user's iPhone (xtool dev run --usb, RC=0, install+verify 100%; verdict in step 5.3)",
+          "outcome": "Stage-2 build installed; user's walkthrough ended unhappy with the current UI/UX. UI work paused pending the user's own screen/workflow sketches; Plan-screen feedback deferred. Step 5.3 recorded pass false."
         }
       ]
     },
@@ -200,6 +206,22 @@
       "cheapestWayToReference": "Wrap strings; one German string present.",
       "proxyUntilThen": "Wrapper function (tier 3).",
       "measurements": []
+    },
+    {
+      "id": "app-logic",
+      "kind": "computable",
+      "truth": "SPEC §5–6 logic (plan authoring/progression/overrides, exercise types and variants, grouping, references and test updates, cycles, logging actuals/history, adjustment application, timers logic, user settings/bodyweight history) is computable from the spec and verified by pure-Swift tests on Linux.",
+      "reference": "SPEC.md §5, 6.1–6.5; existing reference/ tests as oracle where applicable.",
+      "cheapestWayToReference": "`swift build` and `swift test` on Linux; hand-computed values in new core/store tests; existing suite remains green.",
+      "proxyUntilThen": "Spec text formulas (tier 3) until tests run (tier 1).",
+      "measurements": [
+        {
+          "date": "2026-12-31",
+          "tier": 1,
+          "source": "taskset -c 0,1 swift build && taskset -c 0,1 swift test (171 tests, 0 failures) + xtool dev build --ipa (RC=0)",
+          "outcome": "Complete SPEC.md logic layer implemented and verified via 30 new logic tests (step 5.4): progression/overrides/deload, exercise kinds/variants/groupings, references/test proposals/cycles, rich logging/history/resume, adjustment application, timestamp timers/notification/Live Activity payloads, expanded settings, and legacy-compatible validation/sharing/backup."
+        }
+      ]
     }
   ],
   "steps": [
@@ -553,6 +575,57 @@
       "killLine": null,
       "pass": true,
       "result": "Passed (device session 2026-12-29, user's iPhone, tier 1). Installed with xtool dev run --usb (RC=0, install+verify 100%). First launch surfaced 'SQLite error 14: unable to open database file' because a fresh iOS install has no Application Support directory; fixed in d0633fc via WorkoutStore.openLocalStore(in:filename:) after a probe test failed with the same error (StoreMigrationTests.testOpenLocalStoreCreatesMissingDirectoryOnFreshInstall), then reinstalled (RC=0). User opened the app, created a plan, navigated list -> plan detail, and returned the verdict CHANGED with stage-1 input: (1) add a bottom tab/app bar for the screens like the App Store and other iOS apps; (2) add an 'add plan' button below the 'No plans yet' empty state instead of relying only on the top +; (3) the gap above the 'Plans' title (probably the + toolbar row) looks wrong if no other top buttons are planned; (4) the 'New plan' name-entry sheet looks non-native/dated; (5) reconsider whether a plans page is needed at all — likely a single active plan plus current-plan logs and archived logs; (6) need a Today screen and a screen for editing the plan; (7) plan display design is uncertain and may not scale to more days or exercises. Tier 2 alongside: device-run logs /tmp/opencode/xtool-dev-run-5.1-*.log (build, anisette retries, final RC=0 install/verify).",
+      "weakened": []
+    },
+    {
+      "id": "5.2",
+      "component": "app-shell",
+      "title": "Stage 1: approved native three-tab shell (Today, Log, Plan, Settings, Current Session) on device with captured verdict",
+      "criterion": "User completes a device session on their phone against the approved mockups (native-shell, native-plan-phone, native-plan-ipad) and a verdict (kept/changed/dropped/finished) is recorded in steps.json under the app-shell component with the session date (tier 1); alongside, `xtool dev build --ipa` exits 0 for the same commit (tier 2 build evidence). The walkthrough covers: the app opens to a three-tab shell Today / Log / Plan with a single active plan; Today shows the active plan's block, week, day and exercise rows with sets, reps, weight (or Bodyweight) and rest in minutes, plus Start session and a gear opening full-page Settings; Settings has the global adjustment toggle and percentage reduction that persist across relaunch and a local-only storage note; Log lists the active plan's logged sessions oldest to newest with dates and archived logs behind the header archive button; Plan shows blocks as a segmented picker with a W1–W4 week strip, numbered days with no calendar dates, a day editor with one shared rep count per exercise and '+ Add Set' copying the previous set, Add Day and Add Exercise reusing the last entered values, a header archive button and '+' menu with New Plan, Add Block and Add Week, a plan-level Supersets row, and an archived-plan detail page with Make Active, Use as Base and Delete Plan; Current Session shows elapsed session time top right, a rest timer, weight/reps steppers, Complete Set and Add to Superset (session-only sheet, no Save to Plan switch); iPad shows the three-column blocks/weeks | days | editor layout with the standard iPadOS navigation bar.",
+      "criterionWritten": "2026-12-29",
+      "evidence": {
+        "kind": "observed",
+        "tier": 1,
+        "command": "device session on the user's phone (xtool dev run --usb or sideloaded .ipa), verdict captured in this entry's result; xtool dev build --ipa for tier-2 build evidence"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "Passed (device session 2026-12-30, user's iPhone, tier 1). Installed from commit a279ea2 with xtool dev run --usb (RC=0, install+verify 100%); the user walked through the 5.2 checklist against the approved mockups and returned the verdict CHANGED with stage-2 input. General: try orange as the accent color; tab-bar icons should match the mockup (calendar/list/plan) and report any SF Symbol that is unavailable. Today: Start Session icon was missing; a completed session today should be shown clearly on Today. Session: the rest timer says 'Rest' even before a rest starts; weight +/- steps should follow a per-exercise rounding setting (e.g. 2.5 kg for bench, 1 kg for pull-ups); numbers should also be directly editable instead of only +/- buttons; the ring should deplete downward like Apple's timer rather than fill upward; the completed-set dot should be green. Log: rest time should not be logged; the current per-session list gives poor per-exercise progress overview, prefer a table per exercise. Plan: rename Supersets to 'Allow Supersets' and put the toggle directly on the main screen (no subpage); plan name should be editable; block/week/day should be deletable and block name editable; adding exercises one day at a time is too manual, so creation should ask for exercises, blocks, weeks and days/week in a low-click flow; week buttons should be centered; reconsider an Edit button; edit weights as % of 1RM per exercise (as in the user's plan) but show actual kg when viewing the plan; reps should be editable per set; rest time should be per exercise rather than per set/day. Tier 2 alongside: `xtool dev build --ipa` exit 0 for commit a279ea2 (log /tmp/opencode/xtool-build-5.2-a279ea2.log; xtool/WorkoutApp.ipa sha256 4359a4986af915ac06c4b6f2ce1c09d1ca741d9395e8e5eedbd2b60f7809cf4c); CI run 52594141220 on PR #31 green (build, text-check, secret-scan, swift test).",
+      "weakened": []
+    },
+    {
+      "id": "5.3",
+      "component": "app-shell",
+      "title": "Stage 2: all 5.2 feedback — accent/tab icons, Today/Session/Log/Plan UX, per-exercise rest/rounding, per-set reps, %1RM editing, low-click plan creation",
+      "criterion": "All 5.2 feedback is implemented and verified: (tier 2) `taskset -c 0,1 swift build`, `taskset -c 0,1 swift test` (including new core model/editing tests) and `xtool dev build --ipa` exit 0, and the IPA contains the updated app; (tier 1) the user completes a device session on their iPhone and a verdict (kept/changed/dropped/finished) is recorded in this entry with the session date. The device walkthrough covers: General — orange accent color and tab-bar icons calendar / list / plan (report any unavailable SF Symbol); Today — Start Session shows its icon and a session completed today is shown clearly; Session — rest timer does not say 'Rest' before rest starts, weight +/- follows a per-exercise rounding setting, weight and reps are directly editable as well as steppable, the ring depletes downward, and completed-set dots are green; Log — no rest time is shown and the current-plan log is a per-exercise progress table instead of a per-session list; Plan — 'Allow Supersets' toggle is on the main screen (no subpage), plan name is editable, blocks/weeks/days can be deleted and block names edited, creating a plan asks for exercises/blocks/weeks/days-per-week in one low-click flow, week buttons are centered, an Edit/Done mode is provided, weights are edited as % of 1RM per exercise while the plan view shows actual kg, reps are editable per set, and rest is per exercise rather than per set/day.",
+      "criterionWritten": "2026-12-30",
+      "evidence": {
+        "kind": "observed",
+        "tier": 1,
+        "command": "device session on the user's phone (xtool dev run --usb or sideloaded .ipa), verdict captured in this entry's result; xtool dev build --ipa and swift test for build/tier-2 evidence"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": "Not passed (2026-12-31, tier 1 device feedback). Stage 2 was implemented and installed on the user's iPhone (xtool dev builds and device runs RC=0; logs /tmp/opencode/xtool-build-5.3*.log and /tmp/opencode/xtool-dev-run-5.3*.log; swift build and swift test green), but the walkthrough ended with the user unhappy with the current UI/UX. UI work is paused until the user provides their own screen/workflow sketches, and Plan-screen feedback is deferred; therefore the tier-1 criterion (walkthrough covering every listed stage-2 change without deferral) was not met. The already-built stage-2 code and tests are kept; remaining SPEC logic proceeds in step 5.4.",
+      "weakened": []
+    },
+    {
+      "id": "5.4",
+      "component": "app-logic",
+      "title": "Complete remaining SPEC logic layer behind the future UI (plans, logs, references, cycles, timers, settings)",
+      "criterion": "All remaining SPEC.md logic is implemented and verified on Linux before UI work resumes: (tier 1) `taskset -c 0,1 swift build` and `taskset -c 0,1 swift test` exit 0 with the existing suite unchanged and new tests covering (a) block/week model with week kinds, per-week percent progression, compounding reference growth, deload volume/intensity scaling and explicit per-week/per-exercise/per-set overrides resolved without duplicating base days; (b) exercise kinds weightReps/bodyweightPlusAdded/timedHold/timedIntervals, duration/RIR/note set prescriptions, variants with separate references and order, and superset/contrast groupings with intra-pair pause; (c) reference records (direct/estimated, date, source, total-load vs added-load setting), bodyweight+added resolution including negative added load, test day recording with Brzycki and confirmation-gated reference updates, and cycle restart preserving old logs/cycle ids; (d) logging actual reps/duration/kg/RIR/completion/skipped/note alongside immutable target snapshots including adjustment metadata, session bodyweight/notes/times/cycle, session resume, previous performance and estimated-1RM history; (e) adjustment application from logged training days gated globally and per plan, non-cumulative, test-day reset, marking adjusted days and snapshotting applied adjustment; (f) timestamp-driven exercise timer with pre-start countdown, work/rest phases, pause/resume, cues for phase changes/last three seconds, failure capture/hang counts, and rest notification/Live Activity state payloads incl. 8h stale handling; (g) user settings for default rest, countdown length, sound/haptic toggles, rounding step and bodyweight history persisted backward-compatibly with v1 settings payloads; (h) plan validation/sharing/backup cover the new fields while legacy v1/v2 plan, v1 log and v1 settings bytes still decode unchanged.",
+      "criterionWritten": "2026-12-31",
+      "evidence": {
+        "kind": "computable",
+        "tier": 1,
+        "command": "taskset -c 0,1 swift build && taskset -c 0,1 swift test (existing + new logic tests); xtool dev build --ipa if app sources changed"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": true,
+      "result": "Passed (2026-12-31, tier 1, Linux). `taskset -c 0,1 swift build` -> Build complete (1.20 secs); `taskset -c 0,1 swift test` -> 171 tests, 0 failures (WorkoutCoreTests 123, WorkoutStoreTests 43, WorkoutAppTests 5; log /tmp/opencode/swift-test-5.4.log). Existing tests unchanged; 30 new logic tests: PlanLogicTests (11), LoggingTimerSettingsTests (12), CompatibilityValidationTests (5), Stage2PersistenceTests (2). Coverage: (a) rule-based block materialization from one stored base day (4 weeks, loading/deload/custom/test kinds, +2 pp/week, 1.5%/week compounding references, deload volume/intensity scaling, per-week/day/exercise/set overrides, legacy weeks fallback); (b) exercise kinds and timedHold/timedIntervals duration/RIR/note prescriptions, bodyweightPlusAdded incl. negative added load, variants with separate references/order/week schedules, superset and contrast-pair groupings with intra-pair pause; (c) ReferenceValue direct/estimated metadata round-trip and legacy fallback, total-load references using reference-day bodyweight, Brzycki test-day proposals with confirmation required (missing confirmation throws and leaves the plan untouched), cycle restart preserving old cycle snapshots/references and old log bytes; (d) immutable target snapshots beside actual kg/reps/duration/RIR/completion/skip/note, session bodyweight/notes/cycle, resume position and completed-session refusal, previous performance (skipped sets excluded) and estimated-1RM history; (e) adjustment derived from logged days, non-cumulative, test-day reset (including an unlogged scheduled test day), global AND per-plan AND plan flag gating, configurable reduction, adjusted-day marking and snapshot metadata; (f) timestamp-driven ExerciseTimer countdown/work/rest phases, pause/resume/abort and encode/decode, cues for phase changes and last three seconds, failure capture/hang counts, rest notification and Live Activity state payloads with 8h stale handling; (g) default rest, countdown, sound/haptic toggles, rounding step and sorted bodyweight history defaults/round-trip, default settings encode keeps the legacy 4-field shape and a literal v1 payload decodes; (h) validation rejects invalid new block/override/grouping/variant/duration/RIR/countdown fields, rich plans round-trip through sharing and duration-range import picks, rich plan/log/settings persist/reload/share/backup-restore with byte-identical payloads and no log leakage, and literal legacy v1/v2 plans, v1 log and v1 settings bytes decode unchanged without adding fields. `xtool dev build --ipa` -> RC=0, wrote xtool/WorkoutApp.ipa (sha256 32cafcaca9c0480488cca88d4dc3cc69aa6157d885c72eaa1d06893870a2bd29; log /tmp/opencode/xtool-build-5.4.log).",
       "weakened": []
     }
   ]

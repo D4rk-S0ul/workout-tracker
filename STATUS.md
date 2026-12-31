@@ -3,47 +3,56 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2026-12-29 (step 5.1 app-shell stage 0, device verdict captured; PR #30 open).
+Last session: 2026-12-31 (step 5.4 app-logic complete; step 5.3 recorded not passed; PR #32 draft, CI green, awaiting merge answer).
 
 ## Where we stand
 
-- `main` at `0522b77`; PR #30 (`app-shell-stage0`, draft → ready when merging) holds step 5.1
-  plus the first-launch SQLite fix; not merged yet.
-- Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5, 3.1–3.6, 4.1 and 5.1 pass on tier-1 evidence
-  (132 tests, 0 failures: WorkoutCoreTests 91, WorkoutStoreTests 41).
-- App-shell stage 0 passed with verdict **changed** (device session 2026-12-29 on the
-  user's iPhone). The shell compiles to an `.ipa`, installs, and navigates plan list →
-  plan detail; feedback is recorded in `steps.json` step 5.1 and is the stage-1 input.
-- Sharing-backup codec/store layer passes; user-facing UI still open pending app-shell.
-- Observed components `in-app-timer` and `localization` have no tier-1/2 evidence.
-  Device budget for observed work is granted, count unspecified.
-  Toolchain facts (incl. anisette override, device registration expiry): `steps.json` M0.
-  Host 7.7 GiB: cap Swift commands with `taskset -c 0,1`; test scratch is
-  `~/.cache/workout-tracker-tests` (`WORKOUT_TEST_SCRATCH` override).
+- `main` at `892042b` (stage 0 / PR #30 merged). Branch `app-shell-stage2` at
+  `c730f3c` (pushed to origin) holds stage-2 UI work, the complete SPEC logic layer,
+  tests, recorded results for 5.3/5.4 and STATUS. Draft PR #32 targets `main`; CI run
+  `52999348702` passed (`check`, 1m21s: swift build, text checks, secret scan, swift test).
+- Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5, 3.1–3.6, 4.1, 5.1 and 5.2 pass on tier-1
+  evidence. Step 5.3 is `pass: false`: stage 2 was built/installed but the user's
+  walkthrough ended unhappy with the current UI/UX; UI work is paused pending the
+  user's own screen/workflow sketches (Plan feedback deferred).
+- Step 5.4 (new `app-logic` component) passes on tier-1 evidence: all remaining
+  SPEC.md logic implemented and covered by 30 new tests. Full suite 171 tests, 0 failures
+  (WorkoutCoreTests 123, WorkoutStoreTests 43, WorkoutAppTests 5); `swift build` and
+  `xtool dev build --ipa` exit 0 (IPA sha256 `32cafcaca9c0480488cca88d4dc3cc69aa6157d885c72eaa1d06893870a2bd29`).
+- PR #31 (stage-1 draft) remains open and is superseded by PR #32 (whose branch
+  includes stage 1). Observed components `in-app-timer` and `localization` have no
+  tier-1/2 evidence.
+- Toolchain facts (incl. anisette override, device registration expiry): `steps.json`
+  M0. Host 7.7 GiB: cap Swift commands with `taskset -c 0,1`; test scratch is
+  `~/.cache/workout-tracker-tests` (`WORKOUT_TEST_SCRATCH` override). iOS build uses
+  extracted xtool 2.0.0-beta.5 with `LD_LIBRARY_PATH=<swiftly 6.4.4>/usr/lib/swift/linux:<...>/pm/ManifestAPI`
+  and, when provisioning, `XTL_OMNISETTE_URL=https://ani3.stikstore.app`; device install:
+  `... dev run --usb`. SwiftUI bodies do not compile on Linux.
 
 ## What changed
 
-- 5.1: device session through `xtool dev run --usb` (XTL_OMNISETTE_URL pinned to
-  `ani3.stikstore.app` because SideStore relays were 502; device re-registered after the
-  7-day free-account expiry; 409 propagation delay cleared on retry). First launch showed
-  `SQLite error 14: unable to open database file`; fixed in `d0633fc` by
-  `WorkoutStore.openLocalStore(in:filename:)` creating Application Support first, probe
-  test `StoreMigrationTests.testOpenLocalStoreCreatesMissingDirectoryOnFreshInstall`
-  failed with the same error before the fix. Reinstalled (RC=0) and the user completed the
-  walkthrough.
-- Verdict: changed — wants a bottom tab/app bar, an add-plan button under "No plans yet",
-  the gap above the "Plans" title fixed, a native-looking plan-name sheet, a decision on
-  single active plan + logs/archive vs plans list, Today and edit-plan screens, and a
-  plan layout that scales to more days/exercises.
-- No criteria weakened.
+- 5.4 logic layer in `WorkoutCore` (plus store tests): block/week progression with
+  overrides/deload/compounding references (`PlanProgression`), exercise kinds, variants
+  and superset/contrast groupings (`Plan`, `ExerciseVariants`), reference records/test
+  proposals/confirmation-gated updates (`References`), cycle restart and history
+  (`PlanCycles`), immutable log targets + actuals/skip/note/resume/cycle and adjustment
+  metadata (`SessionLog`), adjustment application/marking (`AdjustmentApplication`),
+  timestamp-driven exercise timer/cues/failure capture (`ExerciseTimer`), rest
+  notification/Live Activity payloads with 8h stale handling (`TimerPayloads`),
+  previous-performance and estimated-1RM history (`TrainingHistory`),
+  bodyweight+added/negative added load resolution (`LoadResolution`), expanded settings
+  (`AdjustmentRules`), and backward-compatible validation/sharing/backup with legacy
+  v1/v2 plan, v1 log and v1 settings decoding.
+- New tests: `PlanLogicTests` 11, `LoggingTimerSettingsTests` 12,
+  `CompatibilityValidationTests` 5, `Stage2PersistenceTests` 2. Stage-2 UI/model fixes
+  from the prior session included. No criteria weakened.
 
 ## Next step
 
-- Stage app-shell stage 1 with the `stage` skill from the 5.1 verdict; agree its scope
-  (navigation/tab structure, plan flow, Today/edit-plan screens) with the user before
-  building.
+- On user's merge approval: mark PR #32 ready and squash-merge into `main`.
+- UI work resumes only after the user's UI/UX sketches arrive.
 
 ## Waiting for the user
 
-- Okay to commit the step 5.1 result/STATUS update and merge PR #30 once CI is green.
-- Stage-1 scope decisions from the verdict (single active plan vs plans list, plan layout).
+- Okay to merge PR #32 (CI run 52999348702 green).
+- UI/UX sketches/screen flows to replace the current app shell (Plan feedback deferred).

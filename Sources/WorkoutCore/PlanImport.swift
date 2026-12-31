@@ -27,51 +27,89 @@ public enum PlanImportError: Error, Equatable {
 /// range (spec §5.4, §6.2). Picks are stored on the range and can be changed
 /// later within the same bounds.
 public enum PlanImporter {
-  /// Every range in a plan, in plan traversal order.
+  /// Every range in a plan, in plan traversal order. Covers materialized weeks,
+  /// rule-based block base days (without duplicating weeks) and duration ranges.
   public static func ranges(in plan: Plan) -> [PlanRange] {
     var found: [PlanRange] = []
-    for (weekIndex, week) in plan.weeks.enumerated() {
-      for (dayIndex, day) in week.days.enumerated() {
-        for (exerciseIndex, exercise) in day.exercises.enumerated() {
-          if case .range(let range) = exercise.setCount {
-            found.append(
-              PlanRange(
-                location: PrescriptionLocation(
-                  weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
-                  setIndex: nil, field: .setCount
-                ),
-                range: range
-              )
+    appendRanges(in: plan.weeks, blockIndex: nil, to: &found)
+    if let blocks = plan.blocks {
+      for (blockIndex, block) in blocks.enumerated() {
+        appendDayRanges(
+          block.baseDays, weekIndex: 0, blockIndex: blockIndex, to: &found)
+      }
+    }
+    return found
+  }
+
+  private static func appendRanges(
+    in weeks: [PlanWeek],
+    blockIndex: Int?,
+    to found: inout [PlanRange]
+  ) {
+    for (weekIndex, week) in weeks.enumerated() {
+      appendDayRanges(
+        week.days, weekIndex: weekIndex, blockIndex: blockIndex, to: &found)
+    }
+  }
+
+  private static func appendDayRanges(
+    _ days: [TrainingDay],
+    weekIndex: Int,
+    blockIndex: Int?,
+    to found: inout [PlanRange]
+  ) {
+    for (dayIndex, day) in days.enumerated() {
+      for (exerciseIndex, exercise) in day.exercises.enumerated() {
+        if case .range(let range) = exercise.setCount {
+          found.append(
+            PlanRange(
+              location: PrescriptionLocation(
+                weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+                setIndex: nil, field: .setCount, blockIndex: blockIndex
+              ),
+              range: range
             )
-          }
-          for (setIndex, set) in exercise.sets.enumerated() {
-            if case .range(let range) = set.reps {
-              found.append(
-                PlanRange(
-                  location: PrescriptionLocation(
-                    weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
-                    setIndex: setIndex, field: .reps
-                  ),
-                  range: range
-                )
-              )
-            }
-            if case .range(let range) = set.restSeconds {
-              found.append(
-                PlanRange(
-                  location: PrescriptionLocation(
-                    weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
-                    setIndex: setIndex, field: .restSeconds
-                  ),
-                  range: range
-                )
-              )
-            }
+          )
+        }
+        for (setIndex, set) in exercise.sets.enumerated() {
+          appendRange(
+            set.reps,
+            location: PrescriptionLocation(
+              weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+              setIndex: setIndex, field: .reps, blockIndex: blockIndex
+            ),
+            to: &found
+          )
+          appendRange(
+            set.restSeconds,
+            location: PrescriptionLocation(
+              weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+              setIndex: setIndex, field: .restSeconds, blockIndex: blockIndex
+            ),
+            to: &found
+          )
+          if let duration = set.durationSeconds {
+            appendRange(
+              duration,
+              location: PrescriptionLocation(
+                weekIndex: weekIndex, dayIndex: dayIndex, exerciseIndex: exerciseIndex,
+                setIndex: setIndex, field: .durationSeconds, blockIndex: blockIndex
+              ),
+              to: &found
+            )
           }
         }
       }
     }
-    return found
+  }
+
+  private static func appendRange(
+    _ prescription: IntPrescription,
+    location: PrescriptionLocation,
+    to found: inout [PlanRange]
+  ) {
+    guard case .range(let range) = prescription else { return }
+    found.append(PlanRange(location: location, range: range))
   }
 
   /// The plan's stored picks keyed by range identifier; empty when it has no ranges.
@@ -187,6 +225,19 @@ public enum PlanImporter {
     at location: PrescriptionLocation,
     transform: (PrescriptionRange) throws -> PrescriptionRange
   ) throws -> Plan {
+    if let blockIndex = location.blockIndex {
+      var updated = plan
+      guard var blocks = updated.blocks, blocks.indices.contains(blockIndex),
+        blocks[blockIndex].baseDays.indices.contains(location.dayIndex)
+      else { throw PlanImportError.noRangeAt(location: location) }
+      var day = blocks[blockIndex].baseDays[location.dayIndex]
+      try updateExercise(
+        in: &day, exerciseIndex: location.exerciseIndex, setIndex: location.setIndex,
+        field: location.field, location: location, transform: transform)
+      blocks[blockIndex].baseDays[location.dayIndex] = day
+      updated.blocks = blocks
+      return updated
+    }
     guard plan.weeks.indices.contains(location.weekIndex) else {
       throw PlanImportError.noRangeAt(location: location)
     }
@@ -195,22 +246,39 @@ public enum PlanImporter {
       throw PlanImportError.noRangeAt(location: location)
     }
     var day = week.days[location.dayIndex]
-    guard day.exercises.indices.contains(location.exerciseIndex) else {
+    try updateExercise(
+      in: &day, exerciseIndex: location.exerciseIndex, setIndex: location.setIndex,
+      field: location.field, location: location, transform: transform)
+    week.days[location.dayIndex] = day
+    var updated = plan
+    updated.weeks[location.weekIndex] = week
+    return updated
+  }
+
+  private static func updateExercise(
+    in day: inout TrainingDay,
+    exerciseIndex: Int,
+    setIndex: Int?,
+    field: PrescriptionField,
+    location: PrescriptionLocation,
+    transform: (PrescriptionRange) throws -> PrescriptionRange
+  ) throws {
+    guard day.exercises.indices.contains(exerciseIndex) else {
       throw PlanImportError.noRangeAt(location: location)
     }
-    var exercise = day.exercises[location.exerciseIndex]
-    switch location.field {
+    var exercise = day.exercises[exerciseIndex]
+    switch field {
     case .setCount:
       guard case .range(let range) = exercise.setCount else {
         throw PlanImportError.noRangeAt(location: location)
       }
       exercise.setCount = .range(try transform(range))
-    case .reps, .restSeconds:
-      guard let setIndex = location.setIndex, exercise.sets.indices.contains(setIndex) else {
+    case .reps, .restSeconds, .durationSeconds:
+      guard let setIndex, exercise.sets.indices.contains(setIndex) else {
         throw PlanImportError.noRangeAt(location: location)
       }
       var set = exercise.sets[setIndex]
-      switch location.field {
+      switch field {
       case .reps:
         guard case .range(let range) = set.reps else {
           throw PlanImportError.noRangeAt(location: location)
@@ -221,15 +289,16 @@ public enum PlanImporter {
           throw PlanImportError.noRangeAt(location: location)
         }
         set.restSeconds = .range(try transform(range))
+      case .durationSeconds:
+        guard let duration = set.durationSeconds,
+          case .range(let range) = duration
+        else { throw PlanImportError.noRangeAt(location: location) }
+        set.durationSeconds = .range(try transform(range))
       case .setCount:
         throw PlanImportError.noRangeAt(location: location)
       }
       exercise.sets[setIndex] = set
     }
-    day.exercises[location.exerciseIndex] = exercise
-    week.days[location.dayIndex] = day
-    var updated = plan
-    updated.weeks[location.weekIndex] = week
-    return updated
+    day.exercises[exerciseIndex] = exercise
   }
 }

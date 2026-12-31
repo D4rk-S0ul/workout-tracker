@@ -8,7 +8,7 @@ import Foundation
   /// Linux, where the package builds and tests run (spec §0).
   @main
   struct WorkoutTrackerApp: App {
-    @StateObject private var model = PlanShellModel()
+    @StateObject private var model = AppShellModel()
 
     var body: some Scene {
       WindowGroup {
