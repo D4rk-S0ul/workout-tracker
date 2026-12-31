@@ -641,8 +641,8 @@
       },
       "spike": false,
       "killLine": null,
-      "pass": false,
-      "result": "",
+      "pass": true,
+      "result": "Passed (2026-12-31, tier 1, Linux). `taskset -c 0,1 swift test --filter SessionRepeat` -> 7 tests, 0 failures (SessionRepeatTests 5, SessionRepeatStoreTests 1, SessionRepeatAppTests 1; log /tmp/opencode/swift-test-5.5.log). `taskset -c 0,1 swift test` -> 178 tests, 0 failures (WorkoutCoreTests 128, WorkoutStoreTests 44, WorkoutAppTests 6). `node tools/not-vibing/full-check.mjs` -> passed (swift build, text checks, secret scan, swift test). Coverage: (a) `SessionRepeat.repeatSession` copies plan/cycle/block/week/day identity and every target snapshot (kg/reps/rest/duration/RIR/note/adjustment metadata), clears actuals/completion/skip/notes/hang counts, links `repeatsSessionID`, and leaves source and plan encoded bytes unchanged; (b) `latestCompleted`/`repeatLast` pick the newest completed log per plan, ignore other plans and in-progress logs, chain repeats to the immediate source, and in-progress sources throw `SessionRepeatError.sourceNotCompleted`; (c) GRDB store keeps original and repeat as distinct rows with unchanged plan payload, unchanged original log payload, and the repeat link; (d) completing a repeat keeps both attempts, `PlanEditing.nextDay` returns the day after the repeated day, and adjustment derivation counts only the latest attempt (successful repeat clears an older miss; failed repeat counts once, week 4 reduced to 75% only after two consecutive weekly misses); (e) `repeatsSessionID` round-trips through Codable while a legacy log without it decodes and re-encodes in its legacy shape. UI control for triggering the repeat is deferred with the paused app-shell UI work.",
       "weakened": []
     }
   ]

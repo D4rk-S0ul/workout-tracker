@@ -75,7 +75,7 @@ public enum AdjustmentApplication {
         guard week.number < targetWeekNumber
           || (week.number == targetWeekNumber && dayBefore(day.name, targetDayName, in: week))
         else { continue }
-        let log = matchingLog(week: week.number, day: day.name, logs: logs)
+        let log = matchingLog(week: week.number, day: day.name, lift: lift, logs: logs)
         if day.isTestDay {
           // A test day resets adjustment state regardless of its outcome, even
           // when it has not been logged yet (it still lies before the target).
@@ -191,10 +191,26 @@ public enum AdjustmentApplication {
     return dayIndex < targetIndex
   }
 
+  /// The latest attempt for a scheduled day that already has a recorded or
+  /// completed outcome. When a day was repeated, the newer attempt wins and
+  /// the older attempt remains history without being counted twice.
   private static func matchingLog(
-    week: Int, day: String, logs: [SessionLog]
+    week: Int, day: String, lift: String, logs: [SessionLog]
   ) -> SessionLog? {
-    logs.first { $0.weekNumber == week && $0.dayName == day }
+    let matching = logs
+      .filter { $0.weekNumber == week && $0.dayName == day }
+      .sorted { lhs, rhs in
+        let left = lhs.completedAt ?? lhs.startedAt
+        let right = rhs.completedAt ?? rhs.startedAt
+        if left != right { return left < right }
+        return lhs.startedAt < rhs.startedAt
+      }
+    return matching.last { log in
+      guard let exercise = log.exercises.first(where: { $0.lift == lift }),
+        let first = exercise.sets.first
+      else { return false }
+      return log.completedAt != nil || first.isRecorded
+    }
   }
 
   private static func outcome(
