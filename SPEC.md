@@ -107,6 +107,7 @@ Screen layouts and navigation are not decided yet. This section describes capabi
 - Previous performance and the current block target are available when logging.
 - Logging a set starts the configured rest timer (6.4).
 - An interrupted session can be resumed after the app is killed.
+- A completed session can be repeated as a fresh attempt of the same scheduled day without changing the plan; both attempts stay in the log, and the latest attempt is the one used for continuing the plan and for adjustment-rule counting.
 - Per-exercise and per-lift history, including estimated 1RM over time.
 - Test weeks: recording an nRM or direct 1RM, with the Brzycki estimate and a confirmation before reference values are updated.
 
