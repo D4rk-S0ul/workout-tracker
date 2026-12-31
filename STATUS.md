@@ -3,16 +3,15 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2026-12-31 (post-merge bookkeeping done; repeat-day step 5.5 passes tier 1 on branch `app-logic-repeat-day`).
+Last session: 2026-12-31 (post-merge bookkeeping done; repeat-day step 5.5 passes tier 1; draft PR #33 CI green).
 
 ## Where we stand
 
 - `main` at `259aee6`: PR #32 merged 2026-12-31 (stage-1 shell plus stage-2 UI and the
   complete SPEC logic layer, step 5.4); CI run `53000294614` on `main` succeeded
   (`check`, 2026-12-31T16:34:18Z). PR #31 was closed as superseded.
-- Branch `app-logic-repeat-day` (two local commits) holds bookkeeping and step 5.5
-  repeat-day logic; not yet pushed. Step 5.5 passes tier 1: `SessionRepeat` creates a new
-  in-progress log from a completed source with the same plan/cycle/block/week/day and
+- Branch `app-logic-repeat-day` (pushed) holds bookkeeping and step 5.5 repeat-day logic
+  in draft PR #33; CI run `53002636737` passed (`check`). Step 5.5 passes tier 1: `SessionRepeat` creates a new in-progress log from a completed source with the same plan/cycle/block/week/day and
   target snapshots plus `repeatsSessionID`; source log and plan stay byte-identical; both
   attempts persist and list; `latestCompleted`/`repeatLast` scope to a plan and chain
   repeats; `PlanEditing.nextDay` returns the day after the repeated day; adjustment
@@ -53,8 +52,9 @@ Last session: 2026-12-31 (post-merge bookkeeping done; repeat-day step 5.5 passe
 
 ## Next step
 
-- Push `app-logic-repeat-day` and open a draft PR for CI; after review, merge step 5.5.
+- On user approval, mark PR #33 ready and merge step 5.5 after review.
 
 ## Waiting for the user
 
+- Review/approval of PR #33 (repeat-day logic, draft, CI green).
 - UI/UX sketches/screen flows to replace the current app shell (Plan feedback deferred).
