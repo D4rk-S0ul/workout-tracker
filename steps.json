@@ -220,6 +220,12 @@
           "tier": 1,
           "source": "taskset -c 0,1 swift build && taskset -c 0,1 swift test (171 tests, 0 failures) + xtool dev build --ipa (RC=0)",
           "outcome": "Complete SPEC.md logic layer implemented and verified via 30 new logic tests (step 5.4): progression/overrides/deload, exercise kinds/variants/groupings, references/test proposals/cycles, rich logging/history/resume, adjustment application, timestamp timers/notification/Live Activity payloads, expanded settings, and legacy-compatible validation/sharing/backup."
+        },
+        {
+          "date": "2027-01-01",
+          "tier": 1,
+          "source": "taskset -c 0,1 swift test --filter NextCycle (11 tests, 0 failures); taskset -c 0,1 swift test (189 tests, 0 failures)",
+          "outcome": "Automatic next-cycle suggestion after a completed cycle and final-test 1RM carry-over into the next cycle's start test/references with confirmation-gated updates, old-cycle snapshot/provenance, stale-suggestion refusal, leading start-test skipping, and legacy-compatible persistence (step 5.6)."
         }
       ]
     }

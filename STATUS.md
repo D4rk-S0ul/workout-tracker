@@ -10,8 +10,8 @@ Last session: 2027-01-01 (step 5.6 next-cycle suggestion and 1RM carry-over pass
 - `main` at `259aee6`: PR #32 merged 2026-12-31 (stage-1 shell plus stage-2 UI and the
   complete SPEC logic layer, step 5.4); CI run `53000294614` on `main` succeeded.
   PR #31 was closed as superseded.
-- Branch `app-logic-repeat-day` (draft PR #33, pushed) holds bookkeeping, step 5.5 and
-  step 5.6; CI run `53120559711` passed (`check`, 1m40s) on `36c2159`.
+- Branch `app-logic-repeat-day` (draft PR #33, pushed) holds bookkeeping, 5.5 and 5.6;
+  CI passed on `36c2159` (`53120559711`, 1m40s) and `d61c4d3` (`53120789103`, 1m28s).
   - Step 5.5 passes tier 1: `SessionRepeat` creates a new in-progress log from a completed
     source with target snapshots and `repeatsSessionID`; adjustments count the latest
     attempt per scheduled day; 7 new tests.
@@ -27,7 +27,7 @@ Last session: 2027-01-01 (step 5.6 next-cycle suggestion and 1RM carry-over pass
   - Combined check: `taskset -c 0,1 swift test` -> 189 tests, 0 failures
     (WorkoutCoreTests 136, WorkoutStoreTests 45, WorkoutAppTests 8);
     `node tools/not-vibing/full-check.mjs` passed in 16 s on the step 5.6 working tree.
-- Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5, 3.1–3.6, 4.1, 5.1, 5.2 and 5.6 pass on tier-1
+- Steps 0.1–0.6, M0, 1.1–1.6, 2.1–2.5, 3.1–3.6, 4.1, 5.1, 5.2, 5.5 and 5.6 pass on tier-1
   evidence. Step 5.3 is `pass: false`: UI work is paused pending the user's own
   screen/workflow sketches (Plan feedback deferred). Step 5.4 passes with 30 new tests;
   observed components `in-app-timer` and `localization` have no tier-1/2 evidence.
