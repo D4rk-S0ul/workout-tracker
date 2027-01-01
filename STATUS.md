@@ -3,14 +3,15 @@
 <!-- Rewritten (not appended) at every session end. At most 60 lines. The only file a new
      session reads besides AGENTS.md. History lives in git, steps in steps.json. -->
 
-Last session: 2027-01-01 (step 5.6 next-cycle suggestion and 1RM carry-over passes tier 1; branch `app-logic-repeat-day`).
+Last session: 2027-01-01 (step 5.6 next-cycle suggestion and 1RM carry-over passes tier 1; draft PR #33 CI green).
 
 ## Where we stand
 
 - `main` at `259aee6`: PR #32 merged 2026-12-31 (stage-1 shell plus stage-2 UI and the
   complete SPEC logic layer, step 5.4); CI run `53000294614` on `main` succeeded.
   PR #31 was closed as superseded.
-- Branch `app-logic-repeat-day` (draft PR #33) holds bookkeeping, step 5.5 and step 5.6.
+- Branch `app-logic-repeat-day` (draft PR #33, pushed) holds bookkeeping, step 5.5 and
+  step 5.6; CI run `53120559711` passed (`check`, 1m40s) on `36c2159`.
   - Step 5.5 passes tier 1: `SessionRepeat` creates a new in-progress log from a completed
     source with target snapshots and `repeatsSessionID`; adjustments count the latest
     attempt per scheduled day; 7 new tests.
