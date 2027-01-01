@@ -644,6 +644,23 @@
       "pass": true,
       "result": "Passed (2026-12-31, tier 1, Linux). `taskset -c 0,1 swift test --filter SessionRepeat` -> 7 tests, 0 failures (SessionRepeatTests 5, SessionRepeatStoreTests 1, SessionRepeatAppTests 1; log /tmp/opencode/swift-test-5.5.log). `taskset -c 0,1 swift test` -> 178 tests, 0 failures (WorkoutCoreTests 128, WorkoutStoreTests 44, WorkoutAppTests 6). `node tools/not-vibing/full-check.mjs` -> passed (swift build, text checks, secret scan, swift test). Coverage: (a) `SessionRepeat.repeatSession` copies plan/cycle/block/week/day identity and every target snapshot (kg/reps/rest/duration/RIR/note/adjustment metadata), clears actuals/completion/skip/notes/hang counts, links `repeatsSessionID`, and leaves source and plan encoded bytes unchanged; (b) `latestCompleted`/`repeatLast` pick the newest completed log per plan, ignore other plans and in-progress logs, chain repeats to the immediate source, and in-progress sources throw `SessionRepeatError.sourceNotCompleted`; (c) GRDB store keeps original and repeat as distinct rows with unchanged plan payload, unchanged original log payload, and the repeat link; (d) completing a repeat keeps both attempts, `PlanEditing.nextDay` returns the day after the repeated day, and adjustment derivation counts only the latest attempt (successful repeat clears an older miss; failed repeat counts once, week 4 reduced to 75% only after two consecutive weekly misses); (e) `repeatsSessionID` round-trips through Codable while a legacy log without it decodes and re-encodes in its legacy shape. UI control for triggering the repeat is deferred with the paused app-shell UI work.",
       "weakened": []
+    },
+    {
+      "id": "5.6",
+      "component": "app-logic",
+      "title": "Automatically suggest the next cycle after a cycle finishes and carry the final test 1RM into the new cycle's start test without a duplicate 1RM test",
+      "criterion": "`swift test --filter NextCycle` passes (tier 1, Linux): (a) `PlanCycle.nextCycleSuggestion(for:planID:logs:)` returns nil while the active plan's current cycle has no completed final scheduled-day attempt (ignoring other plans, previous cycles, archived/nil-cycle logs and in-progress logs), treats a repeated final day as finished only when the latest attempt is completed, and returns a suggestion as soon as the final scheduled day is completed with from/next cycle numbers, final session id and leading start-test days; (b) the final cycle test's results are extracted from the latest completed final-test-day log: explicit optional `SessionLog.testResults` (recorded via `recordTestResult`, last entry per lift) take precedence, otherwise recorded actual sets on test-day exercises derive direct reps=1 or Brzycki estimated results (best set; total-load lifts include bodyweight + added load and reference-day bodyweight), and valid results build `ReferenceUpdateProposal`s with hand-computed values while invalid results are ignored; (c) `SessionRepeat.repeatSession` clears `testResults`; (d) `PlanCycle.acceptNextCycleSuggestion` refuses without `confirmed: true` when reference proposals exist (plan bytes unchanged, typed `confirmationRequired`), and with confirmation starts the next cycle with a new cycle id/cycle number, snapshots the old cycle's references/carry-over unchanged, applies the carried reference values and provenance to `references`/`referenceRecords`, leaves old cycle log bytes untouched, records `PlanCycleCarryOver` (source cycle/session, test date/results, leading start-test days), marks those start-test days as satisfied so `PlanEditing.nextDay` returns the first non-satisfied working day instead of a duplicate 1RM test (while later non-start test days remain scheduled), and refuses stale suggestions with a typed error; (e) a completed cycle with no final test results still yields a next-cycle suggestion that can start the next cycle without changing references or marking a start test; (f) `SessionLog.testResults` and `Plan.cycleCarryOver` round-trip through Codable and the GRDB store, existing/legacy payloads without them decode and re-encode byte-identically, and legacy repeated/proposed plans keep old reference behavior.",
+      "criterionWritten": "2027-01-01",
+      "evidence": {
+        "kind": "computable",
+        "tier": 1,
+        "command": "taskset -c 0,1 swift build && taskset -c 0,1 swift test --filter NextCycle"
+      },
+      "spike": false,
+      "killLine": null,
+      "pass": false,
+      "result": "",
+      "weakened": []
     }
   ]
 }
