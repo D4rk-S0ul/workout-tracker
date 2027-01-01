@@ -324,25 +324,33 @@ enum PlanEditing {
   static func nextDay(after log: SessionLog?, in plan: Plan) -> (week: PlanWeek, day: TrainingDay)? {
     let weeks = plan.weeks
     guard !weeks.isEmpty else { return nil }
-    if let log,
-      let weekIndex = weeks.firstIndex(where: { $0.number == log.weekNumber }),
-      let dayIndex = weeks[weekIndex].days.firstIndex(where: { $0.name == log.dayName })
-    {
-      let week = weeks[weekIndex]
-      if dayIndex + 1 < week.days.count {
-        return (week, week.days[dayIndex + 1])
+    var positions: [(weekIndex: Int, dayIndex: Int)] = []
+    for (weekIndex, week) in weeks.enumerated() {
+      for dayIndex in week.days.indices {
+        positions.append((weekIndex, dayIndex))
       }
-      var nextWeekIndex = weekIndex + 1
-      while nextWeekIndex < weeks.count {
-        if let first = weeks[nextWeekIndex].days.first {
-          return (weeks[nextWeekIndex], first)
-        }
-        nextWeekIndex += 1
-      }
-      // End of the plan: wrap to the first scheduled day.
     }
-    for week in weeks {
-      if let day = week.days.first { return (week, day) }
+    guard !positions.isEmpty else { return nil }
+
+    var startIndex = 0
+    if let log,
+      let positionIndex = positions.firstIndex(where: {
+        weeks[$0.weekIndex].number == log.weekNumber
+          && weeks[$0.weekIndex].days[$0.dayIndex].name == log.dayName
+      })
+    {
+      startIndex = (positionIndex + 1) % positions.count
+    }
+    for offset in 0..<positions.count {
+      let position = positions[(startIndex + offset) % positions.count]
+      let week = weeks[position.weekIndex]
+      let day = week.days[position.dayIndex]
+      if PlanCycle.isStartTestSatisfied(
+        weekNumber: week.number, dayName: day.name, in: plan)
+      {
+        continue
+      }
+      return (week, day)
     }
     return nil
   }

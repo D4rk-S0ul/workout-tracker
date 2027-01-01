@@ -422,6 +422,9 @@ public struct Plan: Codable, Sendable, Equatable {
   public var defaultRestSeconds: Int?
   /// Earlier cycles preserved when the plan is restarted (spec §5.7).
   public var cycleHistory: [PlanCycleSnapshot]
+  /// Set on a new cycle whose start test/references were carried over from the
+  /// previous cycle's final test; nil otherwise (omitted from legacy payloads).
+  public var cycleCarryOver: PlanCycleCarryOver?
 
   public init(
     name: String,
@@ -434,7 +437,8 @@ public struct Plan: Codable, Sendable, Equatable {
     cycleID: UUID? = nil,
     cycleNumber: Int = 1,
     defaultRestSeconds: Int? = nil,
-    cycleHistory: [PlanCycleSnapshot] = []
+    cycleHistory: [PlanCycleSnapshot] = [],
+    cycleCarryOver: PlanCycleCarryOver? = nil
   ) {
     self.schemaVersion = schemaVersion
     self.name = name
@@ -447,6 +451,7 @@ public struct Plan: Codable, Sendable, Equatable {
     self.cycleNumber = cycleNumber
     self.defaultRestSeconds = defaultRestSeconds
     self.cycleHistory = cycleHistory
+    self.cycleCarryOver = cycleCarryOver
   }
 
   /// Effective reference value for a lift: rich record first, legacy map fallback.
@@ -505,6 +510,7 @@ public struct Plan: Codable, Sendable, Equatable {
     case cycleNumber
     case defaultRestSeconds
     case cycleHistory
+    case cycleCarryOver
   }
 
   public init(from decoder: Decoder) throws {
@@ -523,6 +529,8 @@ public struct Plan: Codable, Sendable, Equatable {
     defaultRestSeconds = try container.decodeIfPresent(Int.self, forKey: .defaultRestSeconds)
     cycleHistory = try container.decodeIfPresent(
       [PlanCycleSnapshot].self, forKey: .cycleHistory) ?? []
+    cycleCarryOver = try container.decodeIfPresent(
+      PlanCycleCarryOver.self, forKey: .cycleCarryOver)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -542,5 +550,8 @@ public struct Plan: Codable, Sendable, Equatable {
       try container.encode(defaultRestSeconds, forKey: .defaultRestSeconds)
     }
     if !cycleHistory.isEmpty { try container.encode(cycleHistory, forKey: .cycleHistory) }
+    if let cycleCarryOver {
+      try container.encode(cycleCarryOver, forKey: .cycleCarryOver)
+    }
   }
 }

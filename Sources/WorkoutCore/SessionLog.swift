@@ -257,12 +257,20 @@ public struct SessionLog: Codable, Sendable, Equatable {
   public var cycleNumber: Int?
   public var bodyWeightKg: Double?
   public var notes: String?
+  /// Set when this session is a fresh attempt of an earlier completed session
+  /// (same scheduled day/targets, plan unchanged). Omitted when nil so legacy
+  /// log payloads keep their bytes.
+  public var repeatsSessionID: UUID?
+  /// Test-day results recorded with this session (nRM or direct 1RM). Optional
+  /// and omitted when empty so existing log payloads keep their bytes.
+  public var testResults: [TestResult]?
 
   public init(
     id: UUID, planID: UUID? = nil, startedAt: Date, weekNumber: Int, dayName: String,
     exercises: [ExerciseLog], completedAt: Date? = nil, endedAt: Date? = nil,
     blockName: String? = nil, cycleID: UUID? = nil, cycleNumber: Int? = nil,
-    bodyWeightKg: Double? = nil, notes: String? = nil
+    bodyWeightKg: Double? = nil, notes: String? = nil,
+    repeatsSessionID: UUID? = nil, testResults: [TestResult]? = nil
   ) {
     self.id = id
     self.planID = planID
@@ -277,6 +285,21 @@ public struct SessionLog: Codable, Sendable, Equatable {
     self.cycleNumber = cycleNumber
     self.bodyWeightKg = bodyWeightKg
     self.notes = notes
+    self.repeatsSessionID = repeatsSessionID
+    self.testResults = testResults
+  }
+
+  /// Record a test-day result on this session. The lift is trimmed and blank
+  /// lifts are refused; value validation happens when a reference proposal is
+  /// built with `ReferenceUpdates.proposal`.
+  @discardableResult
+  public mutating func recordTestResult(_ result: TestResult) -> Bool {
+    let lift = result.lift.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !lift.isEmpty else { return false }
+    var normalized = result
+    normalized.lift = lift
+    testResults = (testResults ?? []) + [normalized]
+    return true
   }
 
   /// True while the session can still be resumed.
@@ -461,6 +484,8 @@ public struct SessionLog: Codable, Sendable, Equatable {
     case cycleNumber
     case bodyWeightKg
     case notes
+    case repeatsSessionID
+    case testResults
   }
 
   public init(from decoder: Decoder) throws {
@@ -478,6 +503,8 @@ public struct SessionLog: Codable, Sendable, Equatable {
     cycleNumber = try c.decodeIfPresent(Int.self, forKey: .cycleNumber)
     bodyWeightKg = try c.decodeIfPresent(Double.self, forKey: .bodyWeightKg)
     notes = try c.decodeIfPresent(String.self, forKey: .notes)
+    repeatsSessionID = try c.decodeIfPresent(UUID.self, forKey: .repeatsSessionID)
+    testResults = try c.decodeIfPresent([TestResult].self, forKey: .testResults)
   }
 
   public func encode(to encoder: Encoder) throws {
@@ -495,5 +522,9 @@ public struct SessionLog: Codable, Sendable, Equatable {
     if let cycleNumber { try c.encode(cycleNumber, forKey: .cycleNumber) }
     if let bodyWeightKg { try c.encode(bodyWeightKg, forKey: .bodyWeightKg) }
     if let notes { try c.encode(notes, forKey: .notes) }
+    if let repeatsSessionID { try c.encode(repeatsSessionID, forKey: .repeatsSessionID) }
+    if let testResults, !testResults.isEmpty {
+      try c.encode(testResults, forKey: .testResults)
+    }
   }
 }

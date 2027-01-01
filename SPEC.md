@@ -71,7 +71,7 @@ Requirements the model must satisfy:
 5. **Grouping:** superset groups and **contrast pairs** (heavy conditioning set → pause → explosive set → pause), with the intra-pair pause configurable and usable by the timers.
 6. **Reference values ("training maxes")** per lift: value, kind (direct 1RM / estimated from nRM), date, source. Loads defined as % of a reference resolve at session time. Support the **Brzycki** formula (`1RM = w / (1.0278 − 0.0278·reps)`) for nRM → 1RM estimation, noting it is most reliable below 10 reps. Loads for bodyweight-based exercises, fingerboard hangs (per grip) included, follow one rule: the percentage applies to the reference **total load** (body weight + added load, both from the reference day), and the displayed added load is `% × reference total load − reference-day body weight` (negative when unloading below body weight). Resolved weights are rounded to 0.5 kg (rounding step configurable). Which test supplies the reference for which blocks/weeks is part of the plan (in the sheet: start test → block 1 and its taper, day-15 test → block 2 and its taper, day-30 test → block 3 and its taper; fingers per cycle phase likewise). A **test week/day** records an nRM or direct 1RM and can update the reference values for subsequent blocks or a restarted cycle (user confirms; never silently).
    - For bodyweight exercises, the reference states whether percentages apply to **total load** or **added load**, as an explicit per-lift setting. In the reference sheet, pull-up percentages apply to total load (body weight + added) and the displayed added load is the resolved total minus body weight.
-7. **Cycles:** a plan can be restarted as a new cycle from updated reference values while keeping old logs and old cycle snapshots.
+7. **Cycles:** a plan can be restarted as a new cycle from updated reference values while keeping old logs and old cycle snapshots. When the final scheduled day of the current cycle has a completed attempt, the app automatically suggests the next cycle. The last cycle's final test results are proposed as the new cycle's start references (user confirms; never silently), and the start test the new cycle would otherwise schedule right after the final test is satisfied by the carried-over results, so the same 1RM is not tested twice on consecutive training days.
 8. **Adjustment rules (v1):** the plan applies load adjustments automatically based on logged performance, as the Excel sheet does. The attached sheet is the reference for exact behavior. The rule currently used there:
    - tracked **separately per lift/exercise** (pull-up and bench independently);
    - set 1 counts as achieved only if **actual reps ≥ target reps and actual weight ≥ target weight** (an empty actual weight counts as the target weight);
@@ -107,8 +107,9 @@ Screen layouts and navigation are not decided yet. This section describes capabi
 - Previous performance and the current block target are available when logging.
 - Logging a set starts the configured rest timer (6.4).
 - An interrupted session can be resumed after the app is killed.
+- A completed session can be repeated as a fresh attempt of the same scheduled day without changing the plan; both attempts stay in the log, and the latest attempt is the one used for continuing the plan and for adjustment-rule counting.
 - Per-exercise and per-lift history, including estimated 1RM over time.
-- Test weeks: recording an nRM or direct 1RM, with the Brzycki estimate and a confirmation before reference values are updated.
+- Test weeks: recording an nRM or direct 1RM, with the Brzycki estimate and a confirmation before reference values are updated; recorded test results belong to the test-day session log so they can carry over into the next cycle.
 
 ### 6.4 Timers
 
