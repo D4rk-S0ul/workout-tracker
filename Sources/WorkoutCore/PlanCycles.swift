@@ -8,17 +8,21 @@ public struct PlanCycleSnapshot: Codable, Sendable, Equatable {
   public var cycleNumber: Int
   public var references: [String: Double]
   public var referenceRecords: [String: ReferenceValue]?
+  /// Carry-over metadata that was active in this preserved cycle, if any.
+  public var cycleCarryOver: PlanCycleCarryOver?
 
   public init(
     cycleID: UUID?,
     cycleNumber: Int,
     references: [String: Double],
-    referenceRecords: [String: ReferenceValue]? = nil
+    referenceRecords: [String: ReferenceValue]? = nil,
+    cycleCarryOver: PlanCycleCarryOver? = nil
   ) {
     self.cycleID = cycleID
     self.cycleNumber = cycleNumber
     self.references = references
     self.referenceRecords = referenceRecords
+    self.cycleCarryOver = cycleCarryOver
   }
 }
 
@@ -44,11 +48,13 @@ public enum PlanCycle {
       cycleID: plan.cycleID,
       cycleNumber: plan.cycleNumber,
       references: plan.effectiveReferences,
-      referenceRecords: plan.referenceRecords
+      referenceRecords: plan.referenceRecords,
+      cycleCarryOver: plan.cycleCarryOver
     )
     restarted.cycleHistory.append(snapshot)
     restarted.cycleID = newCycleID
     restarted.cycleNumber = plan.cycleNumber + 1
+    restarted.cycleCarryOver = nil
     if let updatedLegacyReferences {
       for (lift, kg) in updatedLegacyReferences {
         guard kg.isFinite, kg > 0 else {

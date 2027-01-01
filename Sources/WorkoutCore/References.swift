@@ -160,6 +160,22 @@ public struct ReferenceUpdateProposal: Codable, Sendable, Equatable {
   }
 }
 
+extension ReferenceUpdateProposal {
+  /// The rich reference record produced when this proposal is confirmed.
+  public var referenceValue: ReferenceValue {
+    ReferenceValue(
+      kg: proposedKg,
+      kind: kind,
+      date: date,
+      source: source,
+      appliesToTotalLoad: appliesToTotalLoad,
+      referenceBodyweightKg: referenceBodyweightKg,
+      estimatedFromWeightKg: weightKg,
+      estimatedFromReps: reps
+    )
+  }
+}
+
 public enum ReferenceUpdateError: Error, Equatable, Sendable {
   case confirmationRequired(lift: String)
   case invalidTestResult(lift: String)
@@ -230,16 +246,7 @@ public enum ReferenceUpdates {
     var updated = plan
     updated.references[proposal.lift] = proposal.proposedKg
     var records = updated.referenceRecords ?? [:]
-    records[proposal.lift] = ReferenceValue(
-      kg: proposal.proposedKg,
-      kind: proposal.kind,
-      date: proposal.date,
-      source: proposal.source,
-      appliesToTotalLoad: proposal.appliesToTotalLoad,
-      referenceBodyweightKg: proposal.referenceBodyweightKg,
-      estimatedFromWeightKg: proposal.weightKg,
-      estimatedFromReps: proposal.reps
-    )
+    records[proposal.lift] = proposal.referenceValue
     updated.referenceRecords = records
     return updated
   }
